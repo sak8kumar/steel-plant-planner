@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Steel plant planner</title>
+<meta name="claude:search" content="A management simulation game about running an integrated steel plant day by day. The player accepts orders, plans the blast furnace, steel shop, hot mill, PLTCM, annealing, galvanising and colour coating lines, runs the day and reviews profit against an optimiser. Illustrated plant map on a light background. Also known as a steel tycoon, production planning or factory simulation game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#051C2C;--mid:#4D5B66;--line:#D5DFE6;--fill:#EEF6FB;--blue:#2251FF;--hot:#E4581B;--ok:#0F7F57;--bad:#C2301F;--h:'Barlow Semi Condensed','Arial Narrow',Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:120px}
+body{margin:0;background:#fff;color:var(--ink);font:500 16px/1.5 Barlow,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--h);font-weight:700;line-height:1.08;margin:0;text-wrap:balance}h2{font-size:30px}h3{font-size:21px}p{margin:0}
+button,input,select{font:inherit;color:inherit}
+.b{min-height:48px;padding:0 20px;border:0;border-radius:10px;background:var(--blue);color:#fff;font:700 19px var(--h);cursor:pointer}
+.b.g{background:var(--fill);color:var(--ink)}.b.s{min-height:44px;font-size:17px;padding:0 13px}.b:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1180px;margin:auto;padding:0 16px}.mut{color:var(--mid)}.sm{font-size:14.5px;line-height:1.4}.num{font-variant-numeric:tabular-nums}.tip .t .num{flex:none}.t .num,.bar .num,.kv span:nth-child(even){white-space:nowrap}.up{color:var(--ok)}.dn{color:var(--bad)}.ho{color:var(--hot)}
+[hidden]{display:none!important}
+.nogap .seg>*,.nogap .a>*,.nogap .al>*{margin:0 7px 7px 0}.nogap .chips>*,.nogap #top dl>*,.nogap .sp>*{margin-left:8px}.nogap #steps li+li{margin-left:6px}.nogap .hint button,.nogap .tip .t .num{margin-left:12px}.nogap #tday,.nogap #hh{margin-right:12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;min-height:44px;padding:4px 12px;border:2px solid var(--line);border-radius:9px;background:#fff;font-weight:600;cursor:pointer;line-height:1.2}.seg button[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--blue);cursor:pointer}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:2px solid var(--line)}
+#top .wrap{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding-block:8px}
+#top b{font:700 21px var(--h)}#top dl{display:flex;gap:16px;margin:0;margin-left:auto}#top dt{font-size:13px;line-height:1.1;color:var(--mid)}#top dd{margin:0;font:700 19px/1.15 var(--h)}
+#steps{display:flex;flex-basis:100%;gap:6px;list-style:none;margin:0;padding:0}#steps li{flex:1}#steps button{width:100%;min-height:44px;border:0;background:none;border-bottom:5px solid var(--line);font:600 17px var(--h);color:var(--mid);cursor:pointer}#steps button[aria-current=step]{border-color:var(--hot);color:var(--ink)}#steps button:disabled{cursor:default;opacity:.6}
+#quit{border:0;background:none;min-height:44px;padding:0 4px;color:var(--mid);text-decoration:underline;cursor:pointer}
+@media(max-width:560px){#top .wrap{gap:0 10px;padding-block:4px 0}#top b{font-size:18px}#top dl{gap:11px}#top dd{font-size:16.5px}#kpi div:nth-child(3){display:none}#quit{font-size:15px}}
+</style>
+<p id="nojs" style="margin:0;padding:14px 16px;background:#FFE3D3;font-weight:600">If the buttons below do nothing, this viewer is blocking the game. Open the file in a web browser instead.</p>
+<header id="top" hidden><div class="wrap"><b id="tday"></b><button id="quit">Menu</button><dl class="num" id="kpi"></dl><ol id="steps"></ol></div></header>
+
+<style>
+#home{background:linear-gradient(#A9DDF8,#E6F5FD 62%,#fff)}
+#home .wrap{display:grid;gap:22px;padding-block:28px 36px}#home h1{font-size:clamp(40px,8vw,64px)}#home .lead{font-size:18px;max-width:34em}
+#setup{display:grid;gap:16px;background:#fff;border-radius:16px;padding:18px}#setup label,#setup legend{font-weight:600;padding:0;margin-bottom:6px;display:block}fieldset{border:0;margin:0;padding:0}
+#seed{width:9em;min-height:44px;border:2px solid var(--line);border-radius:9px;padding:0 12px}
+.how{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));padding-block:8px 40px}
+@media(min-width:900px){#home .wrap{grid-template-columns:1fr 1fr;align-items:center}}
+</style>
+<main id="home"><div class="wrap">
+ <div><h1>Steel plant planner</h1><p class="lead" style="margin:14px 0 0">You run planning at a steel plant that can make about 10,000 tonnes a day. Take the right orders, balance every stage from ore to dispatch, and finish the month with more profit than the standard planner.</p><div id="homeart" style="margin-top:14px"></div></div>
+ <div id="setup">
+  <button class="b" id="cont" hidden></button>
+  <fieldset><legend>Difficulty</legend><div class="seg" id="lv"></div><p class="sm mut" id="lvd" style="margin-top:6px"></p></fieldset>
+  <fieldset><legend>Length</legend><div class="seg" id="len"></div></fieldset>
+  <div><label for="seed">Month number</label><input id="seed" inputmode="numeric" maxlength="6"><p class="sm mut" style="margin-top:6px">Everyone who plays the same number gets the same market and events, so you can compare scores.</p></div>
+  <button class="b" id="go">Start the month</button>
+ </div></div>
+ <div style="background:#fff"><div class="wrap" style="display:block"><div class="how">
+  <div><h3>Market</h3><p class="mut">Orders come with grade, tonnes, price and due date. Accept, bargain or reject.</p></div>
+  <div><h3>Plan</h3><p class="mut">Tap any unit on the plant map to set it. The forecast updates as you go.</p></div>
+  <div><h3>Run</h3><p class="mut">Watch the day. When something breaks, choose a quick fix or a proper repair.</p></div>
+  <div><h3>Review</h3><p class="mut">See what limited you, and what a sharper plan would have earned.</p></div>
+ </div><p class="sm mut" style="padding-bottom:28px">The plant, buyers, prices and events are invented. Process values are typical industry figures, simplified for play.</p></div></div>
+</main>
+
+<style>
+.scr{padding-block:18px 130px}.hint{background:#FFF1E8;border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:start;justify-content:space-between;margin-bottom:16px}.hint button{white-space:nowrap;border:0;background:none;min-height:44px;min-width:44px;margin:-8px -8px -8px 0;font-weight:600;text-decoration:underline;cursor:pointer}
+.two{display:grid;gap:28px}@media(min-width:900px){.two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.news{display:grid;gap:8px;margin-bottom:18px}.news p{padding:10px 14px;border-radius:10px;background:var(--fill)}.news p.on{background:#FFE3D3}
+.of{border-top:2px solid var(--line);padding:14px 0;display:grid;gap:8px}.of .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.of .a{display:flex;flex-wrap:wrap;gap:8px}
+.bar{display:grid;grid-template-columns:7.4em 1fr 5.4em;gap:10px;align-items:center;min-height:34px}.bar i{display:block;height:14px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}.bar i u{position:absolute;left:0;top:0;bottom:0;background:var(--blue);border-radius:4px}.bar i u.h{background:var(--hot)}.bar i u.z{background:#9DB4C5}.bar span:last-child{text-align:right;font-weight:600}
+.px{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px}.px span:nth-child(3n+2),.px span:nth-child(3n){text-align:right;font-weight:600}
+details{border-top:2px solid var(--line);margin-top:14px}summary{min-height:48px;display:flex;align-items:center;font:700 19px var(--h);cursor:pointer}
+.oo{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:7px 0;border-top:1px solid var(--line)}
+</style>
+<main id="market" class="scr wrap" hidden></main>
+
+<style>
+#mapbox svg{display:block;width:100%;height:auto;max-width:640px;margin:auto;border-radius:16px;user-select:none}@media(min-width:900px){#mapbox svg{max-width:clamp(440px,calc((100vh - 250px)*.707),640px)}}
+#mapbox g[data-u]{cursor:pointer;outline:none}#mapbox g[data-u]:focus-visible .hit,#mapbox g[data-u].sel .hit{stroke:#2251FF;stroke-width:3}
+#mapbox text{font-family:'Barlow Semi Condensed','Arial Narrow',Arial,sans-serif;font-weight:600}
+.flow{stroke-dasharray:7 9;animation:fl 1s linear infinite}@keyframes fl{to{stroke-dashoffset:-16}}
+#sheet{background:#fff}.ctl{margin-top:14px}.ctl .l{display:flex;justify-content:space-between;gap:10px;font-weight:600}.ctl .l b{font:700 20px var(--h)}
+.why{background:var(--fill);border-radius:10px;padding:11px 13px;margin-top:14px}
+.al{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.al button{border:0;border-radius:9px;background:#FFE3D3;min-height:44px;padding:6px 12px;text-align:left;font-weight:600;line-height:1.25;cursor:pointer}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin-top:10px}.kv span:nth-child(even){font-weight:600;text-align:right}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px}.chips button{flex:none;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:22px;background:#fff;font-weight:600;cursor:pointer}.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.nx{border:0;background:var(--fill);border-radius:22px;min-height:44px;font-weight:600;padding:0 14px;cursor:pointer}#x{display:none}
+@media(max-width:899px){#plan.open{padding-bottom:calc(52vh + 90px)}#sheet{position:fixed;z-index:18;left:0;right:0;bottom:76px;max-height:52vh;max-height:52dvh;overflow:auto;padding:14px 16px 18px;border-radius:18px 18px 0 0;box-shadow:0 -6px 24px #051c2c33}#x{display:inline-block}}
+@media(min-width:900px){#plan .two{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}#sheet{position:sticky;top:128px;align-self:start;max-height:calc(100vh - 220px);overflow:auto;padding:0 4px 10px}}
+#act{position:fixed;z-index:19;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--line)}#act .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:76px}#act .f{line-height:1.15}#act .f b{font:700 24px var(--h);display:block}
+</style>
+<main id="plan" class="scr wrap" hidden><div id="planhint"></div><div class="two"><div><div id="clock" hidden></div><div id="alerts" class="al"></div><div class="chips" id="chips" aria-label="Units"></div><div id="mapbox"></div></div><div id="sheet" hidden></div></div></main>
+
+<style>
+#clock{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:10px}#clock b{font:700 34px/1 var(--h)}#clock .sp{margin-left:auto;display:flex;gap:8px}
+#dlg{position:fixed;z-index:40;left:0;right:0;top:0;bottom:0;background:rgba(5,28,44,.4);display:flex;align-items:center;justify-content:center;padding:16px}.dbox{background:#fff;border-radius:18px;padding:20px;max-width:440px;width:100%}#dlg .ch{display:grid;gap:10px;margin-top:14px}#dlg .ch button{text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;cursor:pointer;line-height:1.35}#dlg .ch button:hover{border-color:var(--blue)}#dlg .ch b{display:block;font:700 19px var(--h)}
+.big{font-size:clamp(32px,6vw,46px)}.tip{border-top:2px solid var(--line);padding:12px 0}.tip .t{display:flex;justify-content:space-between;gap:12px;font-weight:600}.band{background:var(--fill);border-radius:16px;padding:18px;margin-block:20px}
+.bar.m{grid-template-columns:8.6em 1fr 5.4em}
+#chart{width:100%;height:220px;display:block}
+</style>
+<main id="review" class="scr wrap" hidden></main>
+<footer id="act" hidden><div class="wrap"><div class="f num" id="fc"></div><button class="b" id="next"></button></div></footer>
+<div id="dlg" hidden></div>
+
+<script>
+(function(root) {
+  const G = ["CQ", "DQ", "HS"];
+  const GN = { CQ: "Commercial", DQ: "Drawing", HS: "High strength" };
+  const PROD = {
+    HRCQ: { n: "Hot rolled", g: "CQ", p: 5e4, at: "hr" },
+    HRHS: { n: "Hot rolled, high strength", g: "HS", p: 55500, at: "hr" },
+    CRCQ: { n: "Cold rolled", g: "CQ", p: 57500, at: "fin" },
+    CRDQ: { n: "Cold rolled, drawing", g: "DQ", p: 61e3, at: "fin" },
+    CRHS: { n: "Cold rolled, high strength", g: "HS", p: 65500, at: "fin" },
+    GI: { n: "Galvanised", g: "CQ", p: 64500, at: "fin" },
+    GA: { n: "Galvannealed", g: "DQ", p: 69e3, at: "fin" },
+    PP: { n: "Colour coated", g: "CQ", p: 8e4, at: "fin" }
+  };
+  const PK = Object.keys(PROD);
+  const CAP = { bf: 1e4, sms: 10900, hsm: 10800, pltcm: 6e3, cal: 2600, baf: 1300, cgl: 2400, ccl: 900, rail: 10500, road: 4e3 };
+  const UNITS = { bf: "Blast furnace", sms: "Steel shop", hsm: "Hot mill", pltcm: "PLTCM", cal: "CAL", cgl: "Galvanising line" };
+  const COST = { ore: 5500, coal: 17e3, pciCoal: 13e3, scrap: 34500, hm: 1500, sms: 3e3, hsm: 1500, pltcm: 1700, cal: 2200, baf: 1900, cgl: 5400, ccl: 9800, road: 1800, fixed: 115e6, captive: 4.6 };
+  const KWH = { bf: 100, sms: 120, hsm: 110, pltcm: 160, cal: 90, baf: 60, cgl: 110, ccl: 130, base: 3e6 };
+  const VAL = { slab: { CQ: 26800, DQ: 28e3, HS: 29600 }, hr: { CQ: 29200, DQ: 30400, HS: 32e3 }, fh: { CQ: 32e3, DQ: 33300, HS: 35100 }, fin: { CRCQ: 34200, CRDQ: 35600, CRHS: 37400, GI: 37600, GA: 39e3, PP: 47e3 } };
+  const YARD = { slab: 32e3, hr: 3e4, fh: 12e3, fin: 26e3 };
+  const LV = {
+    easy: { n: "Trainee", d: "Steady market, fewer breakdowns", vol: 0.6, brk: 0.55, ev: 3, dem: 1 },
+    mid: { n: "Planner", d: "Normal market and wear", vol: 1, brk: 1, ev: 5, dem: 1 },
+    hard: { n: "Chief", d: "Volatile prices, tired equipment", vol: 1.5, brk: 1.5, ev: 7, dem: 0.95 }
+  };
+  const EV = [
+    { k: "coal", t: "Cyclone closes a coking coal port", s: "Coking coal price up about 35%", dur: 7, lead: 3, f: { coal: 1.35 } },
+    { k: "orerail", t: "Heavy rain on the ore line", s: "Ore deliveries arrive two days late", dur: 5, lead: 2, f: { oreLate: 2 } },
+    { k: "auto", t: "Car makers raise output for new launches", s: "More demand for galvannealed and drawing grades", dur: 8, lead: 2, f: { d: { GA: 2, CRDQ: 1.8 }, p: { GA: 1.05, CRDQ: 1.04 } } },
+    { k: "import", t: "Low-priced imports land at the ports", s: "Hot rolled prices down about 8%", dur: 8, lead: 2, f: { p: { HRCQ: 0.92, HRHS: 0.94, CRCQ: 0.95 } } },
+    { k: "build", t: "Construction season starts early", s: "More demand for galvanised and colour coated", dur: 9, lead: 2, f: { d: { GI: 1.8, PP: 2.1 }, p: { GI: 1.04, PP: 1.05 } } },
+    { k: "rake", t: "Rail wagons diverted to food grain", s: "Rail dispatch cut to about 55%", dur: 4, lead: 2, f: { rail: 0.55 } },
+    { k: "power", t: "Heatwave lifts power demand", s: "Exchange power costs about 70% more", dur: 5, lead: 2, f: { px: 1.7 } },
+    { k: "infra", t: "Bridge and pipeline orders released", s: "More demand for high strength grades", dur: 8, lead: 2, f: { d: { HRHS: 2, CRHS: 1.6 }, p: { HRHS: 1.05, CRHS: 1.03 } } },
+    { k: "slow", t: "Dealers cut their stock", s: "Fewer orders for general grades", dur: 6, lead: 1, f: { d: { HRCQ: 0.5, CRCQ: 0.6 }, p: { HRCQ: 0.97 } } },
+    { k: "orechp", t: "Ore auction clears low", s: "Iron ore about 18% cheaper", dur: 5, lead: 1, f: { ore: 0.82 } }
+  ];
+  const BUY = { HRCQ: ["Tube mill", "Fabricator", "Steel dealer"], HRHS: ["Pipeline contractor", "Bridge builder", "Truck chassis maker"], CRCQ: ["Furniture maker", "Drum maker", "Dealer network"], CRDQ: ["Appliance maker", "Car parts maker"], CRHS: ["Car body supplier", "Seat maker"], GI: ["Duct maker", "Roofing dealer", "Solar frame maker"], GA: ["Car maker", "Car body supplier"], PP: ["Roofing brand", "Appliance maker", "Building contractor"] };
+  const BASED = { HRCQ: 3050, HRHS: 1200, CRCQ: 1150, CRDQ: 1150, CRHS: 750, GI: 1050, GA: 900, PP: 700 };
+  function hash(...a) {
+    let h = 2166136261;
+    for (const c of a.join("|")) {
+      h ^= c.charCodeAt(0);
+      h = Math.imul(h, 16777619);
+    }
+    h ^= h >>> 15;
+    h = Math.imul(h, 2246822507);
+    h ^= h >>> 13;
+    h = Math.imul(h, 3266489909);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  }
+  const cl = (x, a, b) => Math.max(a, Math.min(b, x)), sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+  const clone = (s) => ({ ...s, slab: { ...s.slab }, hr: { ...s.hr }, fh: { ...s.fh }, fin: { ...s.fin }, baf: s.baf.map((b) => ({ ...b })), health: { ...s.health }, weak: { ...s.weak }, orders: s.orders.map((o) => ({ ...o })), oreIn: s.oreIn.map((x) => [...x]), coalIn: s.coalIn.map((x) => [...x]) });
+  function events(seed, level) {
+    const n = LV[level].ev, pool = EV.map((e, i) => [hash(seed, "ev", i), e]).sort((a, b) => a[0] - b[0]).slice(0, n), out = [];
+    pool.forEach(([, e], i) => {
+      const slot = 26 / n, day = Math.round(4 + i * slot + hash(seed, "evd", i) * slot * 0.6);
+      out.push({ ...e, day, end: day + e.dur - 1, news: Math.max(1, day - e.lead) });
+    });
+    return out;
+  }
+  function market(seed, level, day) {
+    const v = LV[level].vol, w = (k, amp, per) => amp * v * (Math.sin((day + hash(seed, k) * 90) / per) + 0.5 * (hash(seed, k, Math.floor(day / 3)) - 0.5));
+    const m = { coal: COST.coal * (1 + w("c", 0.05, 8)), ore: COST.ore * (1 + w("o", 0.04, 9)), scrap: COST.scrap * (1 + w("s", 0.13, 5)), px: 4.7 * (1 + w("p", 0.22, 3.2) + 0.25 * v * (hash(seed, "pd", day) - 0.5)), rail: 1, oreLate: 0, p: {}, d: {}, on: [], soon: [] };
+    const all = 1 + w("all", 0.025, 10);
+    for (const k of PK) {
+      m.p[k] = PROD[k].p * (all + w(k, 0.018, 6));
+      m.d[k] = LV[level].dem * (1 + w("d" + k, 0.16, 7));
+    }
+    for (const e of events(seed, level)) {
+      if (day >= e.day && day <= e.end) {
+        m.on.push(e);
+        const f = e.f;
+        for (const k of ["coal", "ore", "px", "rail"]) if (f[k]) m[k] *= f[k];
+        if (f.oreLate) m.oreLate = f.oreLate;
+        for (const k in f.d || {}) m.d[k] *= f.d[k];
+        for (const k in f.p || {}) m.p[k] *= f.p[k];
+      } else if (day >= e.news && day < e.day) m.soon.push(e);
+    }
+    m.px = cl(m.px, 2.4, 12);
+    return m;
+  }
+  function offers(seed0, level, day, trust, salt) {
+    const m = market(seed0, level, day), seed = salt ? seed0 + salt : seed0, out = [];
+    PK.forEach((k, i) => {
+      const size = k === "HRCQ" ? 5200 : k === "PP" ? 1900 : 2700, want = BASED[k] * m.d[k] * (0.62 + 0.45 * trust / 100), pr = want / size;
+      for (let j = 0; j < 2; j++) if (hash(seed, "o", day, k, j) < pr / (j ? 3.2 : 1.3)) {
+        const q = Math.round(size * (0.55 + 0.9 * hash(seed, "q", day, k, j)) / 100) * 100, lead = Math.round((PROD[k].at === "hr" ? 4 : k === "PP" ? 8 : 6) + 7 * hash(seed, "l", day, k, j)), rush = lead <= (PROD[k].at === "hr" ? 5 : 8);
+        const price = Math.round(m.p[k] * (0.955 + 0.075 * hash(seed, "p", day, k, j) + (rush ? 0.025 : 0)) / 100) * 100;
+        out.push({ id: day + k + j, k, q, left: q, price, due: day + lead, who: BUY[k][Math.floor(hash(seed, "w", day, k, j) * BUY[k].length)], st: "new" });
+      }
+    });
+    return out;
+  }
+  function negotiate(seed, o, what, trust) {
+    const r = hash(seed, "neg", o.id, what), ok = 0.42 + 0.4 * trust / 100 - (what === "price" ? 0.12 : 0);
+    if (r < ok) return what === "price" ? { ...o, price: Math.round(o.price * 1.03 / 100) * 100, st: "better" } : { ...o, due: o.due + 3, st: "better" };
+    return r < ok + 0.28 ? { ...o, st: "firm" } : null;
+  }
+  function start(seed, level) {
+    const h = (k) => 1 - 0.25 * hash(seed, "h", k) * LV[level].brk - 0.04;
+    const s = {
+      seed,
+      level,
+      day: 1,
+      ore: 12e4,
+      orePx: COST.ore,
+      coal: 62e3,
+      coalPx: COST.coal,
+      oreIn: [[2, 16e3], [3, 16e3]],
+      coalIn: [[2, 6e3], [3, 6e3], [4, 6e3], [5, 6e3]],
+      slab: { CQ: 5200, DQ: 2e3, HS: 1700 },
+      hr: { CQ: 5400, DQ: 1800, HS: 1700 },
+      fh: { CQ: 1700, DQ: 900, HS: 450 },
+      baf: [{ CQ: 350, DQ: 500 }, { CQ: 350, DQ: 500 }, { CQ: 350, DQ: 500 }],
+      fin: { CRCQ: 900, CRDQ: 900, CRHS: 500, GI: 1e3, GA: 700, PP: 450 },
+      health: {},
+      weak: {},
+      bfPrev: 92,
+      bf: "",
+      cgl: "gi",
+      cal: "mix",
+      spot: 0,
+      trust: 70,
+      orders: [],
+      shipped: 0,
+      done: 0,
+      ontime: 0,
+      lost: 0,
+      profit: 0
+    };
+    for (const k in UNITS) s.health[k] = h(k);
+    for (let d = -5; d <= 0; d++) for (const o of offers(seed, level, d, 70)) {
+      o.due = Math.max(o.due, 2);
+      if (sum(s.orders.map((x) => x.q)) < 46e3) s.orders.push({ ...o, st: "open" });
+    }
+    return s;
+  }
+  function needs(s) {
+    const n = {};
+    for (const k of PK) n[k] = 0;
+    for (const o of s.orders) n[o.k] += o.left;
+    const f = s.fin, b = s.baf.reduce((a, x) => ({ CQ: a.CQ + x.CQ, DQ: a.DQ + x.DQ }), { CQ: 0, DQ: 0 });
+    const pp = Math.max(0, n.PP - f.PP), gi = Math.max(0, n.GI + pp / 0.98 - f.GI), ga = Math.max(0, n.GA - f.GA);
+    const cr = { CQ: Math.max(0, n.CRCQ - f.CRCQ - b.CQ), DQ: Math.max(0, n.CRDQ - f.CRDQ - b.DQ), HS: Math.max(0, n.CRHS - f.CRHS) };
+    const fh = { CQ: Math.max(0, cr.CQ + gi - s.fh.CQ), DQ: Math.max(0, cr.DQ + ga - s.fh.DQ), HS: Math.max(0, cr.HS - s.fh.HS) };
+    const hr = { CQ: Math.max(0, n.HRCQ + fh.CQ / 0.96 - s.hr.CQ), DQ: Math.max(0, fh.DQ / 0.96 - s.hr.DQ), HS: Math.max(0, n.HRHS + fh.HS / 0.96 - s.hr.HS) };
+    const slab = {};
+    for (const g of G) slab[g] = Math.max(0, hr[g] / 0.97 - s.slab[g]);
+    return { ord: n, pp, gi, ga, cr, fh, hr, slab };
+  }
+  const failP = (h, level, weak) => cl((0.012 + 0.62 * Math.pow(1 - h, 1.6)) * LV[level].brk + (weak ? 0.25 : 0), 0, 0.75);
+  function breakdowns(s, plan) {
+    const out = [];
+    for (const k in UNITS) if (plan.maint !== k && hash(s.seed, "brk", s.day, k) < failP(s.health[k], s.level, s.weak[k])) out.push({ k, at: 0.12 + 0.5 * hash(s.seed, "bt", s.day, k) });
+    return out.slice(0, 2);
+  }
+  function share(want, avail, cap) {
+    const a = {}, T = cap;
+    let left = cap;
+    const w = sum(want) || 1;
+    for (const k in avail) {
+      a[k] = Math.min(avail[k], want[k] || 0, cap * (want[k] || 0) / w);
+      left -= a[k];
+    }
+    for (const k of Object.keys(avail).sort((x, y) => (want[y] || 0) - (want[x] || 0))) {
+      const x = Math.min(left, Math.max(0, Math.min(avail[k], want[k] || 0) - a[k]));
+      a[k] += x;
+      left -= x;
+    }
+    return [a, left];
+  }
+  function run(s0, p, mode, choice) {
+    const s = clone(s0), m = market(s.seed, s.level, s.day), c = {}, why = {}, r = { day: s.day, out: {}, in: {}, cap: {}, why, ship: [], late: [], lost: [], cost: {} };
+    const brk = mode === "real" ? breakdowns(s0, p) : [];
+    r.brk = brk;
+    for (const k in UNITS) {
+      let f = 1;
+      if (p.maint === k) {
+        f = 0.55;
+        s.health[k] = Math.min(1, s.health[k] + 0.38);
+        s.weak[k] = 0;
+      } else if (mode === "real") {
+        const b = brk.find((x) => x.k === k);
+        if (b) {
+          const q = (choice || {})[k] || "quick";
+          f = q === "quick" ? 0.74 : 0.52;
+          s.health[k] = cl(s.health[k] + (q === "quick" ? -0.03 : 0.22), 0.2, 1);
+          s.weak[k] = q === "quick" ? 1 : 0;
+        } else s.weak[k] = 0;
+      } else {
+        f = 1 - 0.34 * failP(s.health[k], s.level, s.weak[k]);
+        s.weak[k] = 0;
+      }
+      c[k] = f;
+    }
+    for (const [q, a] of [["ore", "oreIn"], ["coal", "coalIn"]]) {
+      s[a] = s[a].filter((x) => {
+        if (x[0] <= s.day) {
+          s[q] += x[1];
+          return false;
+        }
+        return true;
+      });
+    }
+    const addAvg = (q, px2, t, cur) => t > 0 ? (s[q] * s[px2] + t * cur) / (s[q] + t) : s[px2];
+    if (p.buyOre > 0) {
+      s.orePx = addAvg("ore", "orePx", p.buyOre, m.ore);
+      s.oreIn.push([s.day + 2 + m.oreLate, p.buyOre]);
+    }
+    if (p.buyCoal > 0) {
+      s.coalPx = addAvg("coal", "coalPx", p.buyCoal, m.coal);
+      s.coalIn.push([s.day + 4, p.buyCoal]);
+    }
+    const ox = { lean: [0.955, 14, 0.88, 0.02], std: [1, 0, 1, 0], rich: [1.05, -16, 1.09, -0.01] }[p.ore], jump = Math.abs(p.bf - s.bfPrev);
+    const unst = 6e-3 * Math.max(0, jump - 5) + 0.09 * Math.pow(Math.max(0, p.pci - 172 + 70 * (1 - s0.health.bf)) / 40, 2) + ox[3] + 9e-3 * Math.max(0, p.bf - 100);
+    let hm = CAP.bf * p.bf / 100 * ox[0] * (1 - Math.max(0, unst)) * c.bf, cr = (520 - 0.86 * p.pci + ox[1] + 260 * Math.max(0, unst)) / 1e3, coalT = cr * 1.35 + p.pci / 1e3 * 0.76;
+    why.bf = c.bf < 0.99 ? p.maint === "bf" ? "shut for maintenance" : "breakdown" : unst > 0.02 ? "unstable furnace" : "your target";
+    if (hm * 1.6 > s.ore) {
+      hm = s.ore / 1.6;
+      why.bf = "ore ran out";
+    }
+    if (hm * coalT > s.coal) {
+      hm = s.coal / coalT;
+      why.bf = "coal ran out";
+    }
+    s.ore -= hm * 1.6;
+    s.coal -= hm * coalT;
+    s.bfPrev = p.bf * (c.bf < 0.7 ? 0.9 : 1);
+    r.out.bf = hm;
+    r.cap.bf = CAP.bf;
+    r.coke = cr * 1e3;
+    r.unst = Math.max(0, unst);
+    const mix = { DQ: p.dq / 100, HS: p.hs / 100 };
+    mix.CQ = Math.max(0, 1 - mix.DQ - mix.HS);
+    const ng = G.filter((g) => mix[g] > 0).length, yl = 0.925 * (1 - 0.013 * (ng - 1)) * (1 - 0.25 * Math.max(0, p.scrap / 100 - 0.15));
+    const sc = CAP.sms * c.sms;
+    let slab = hm / (1 - p.scrap / 100) * yl, pig = 0;
+    why.sms = "all hot metal used";
+    if (slab > sc) {
+      pig = (slab - sc) / yl * (1 - p.scrap / 100);
+      slab = sc;
+      why.sms = c.sms < 0.99 ? p.maint === "sms" ? "shut for maintenance" : "breakdown" : "at full capacity";
+    }
+    const scrapT = slab / yl * p.scrap / 100;
+    const cast = {};
+    for (const g of G) {
+      cast[g] = slab * mix[g];
+    }
+    r.out.sms = slab;
+    r.cap.sms = CAP.sms;
+    r.pig = pig;
+    r.cast = cast;
+    const N = needs(s0), half = (st2, inn) => {
+      const a = {};
+      for (const g of G) a[g] = st2[g] + 0.5 * (inn[g] || 0);
+      return a;
+    };
+    const hw = {};
+    for (const g of G) hw[g] = N.hr[g] / 0.97 + 300;
+    let hcap = CAP.hsm * p.hsm / 100 * c.hsm * (p.hmode === "orders" ? 0.92 : 1) * (p.night ? 0.95 : 1), hav = half(s.slab, cast);
+    if (p.hmode === "campaign") {
+      const top = G.slice().sort((a, b) => Math.min(hw[b], hav[b]) - Math.min(hw[a], hav[a]));
+      hav[top[2]] = 0;
+    }
+    let [hu, hl] = share({ CQ: hw.CQ, DQ: hw.DQ, HS: hw.HS }, hav, hcap);
+    if (hl > 0) {
+      for (const g of ["CQ", "DQ", "HS"]) {
+        const x = Math.min(hl, (hav[g] - hu[g]) * (p.spot ? 1 : 0.5));
+        hu[g] += x;
+        hl -= x;
+      }
+    }
+    const hr = {};
+    for (const g of G) {
+      hr[g] = hu[g] * 0.97;
+      s.slab[g] += cast[g] - hu[g];
+    }
+    r.in.hsm = sum(hu);
+    r.out.hsm = sum(hr);
+    r.cap.hsm = CAP.hsm;
+    r.hrBy = hr;
+    why.hsm = c.hsm < 0.99 && hl < 50 ? p.maint === "hsm" ? "shut for maintenance" : "breakdown" : hl < 50 ? p.hsm < 100 ? "your target" : "at full capacity" : sum(hav) < hcap * 0.97 ? "waiting for slabs" : "enough for orders";
+    const keep = { CQ: 0, DQ: 0, HS: 0 };
+    for (const o of s.orders) if (PROD[o.k].at === "hr" && o.due <= s.day + 2) keep[PROD[o.k].g] += o.left;
+    const pav = half(s.hr, hr);
+    for (const g of G) pav[g] = Math.max(0, pav[g] - Math.min(keep[g], pav[g] * 0.75));
+    const pcap = CAP.pltcm * p.pltcm / 100 * c.pltcm, pw = {};
+    for (const g of G) pw[g] = N.fh[g] / 0.96 + 250;
+    let [pu, pl] = share(pw, pav, pcap);
+    const fh = {};
+    for (const g of G) {
+      fh[g] = pu[g] * 0.96;
+      s.hr[g] += hr[g] - pu[g];
+    }
+    r.out.pltcm = sum(fh);
+    r.cap.pltcm = CAP.pltcm;
+    r.fhBy = fh;
+    why.pltcm = c.pltcm < 0.99 && pl < 50 ? p.maint === "pltcm" ? "shut for maintenance" : "breakdown" : pl < 50 ? p.pltcm < 100 ? "your target" : "at full capacity" : sum(pav) < pcap * 0.9 ? "waiting for hot rolled coils" : "enough for orders";
+    const fav = half(s.fh, fh), cw = { CQ: N.cr.CQ + 120, DQ: N.cr.DQ + 120, HS: N.cr.HS + 120 }, gw = { CQ: N.gi, DQ: N.ga };
+    const ccap = CAP.cal * c.cal * (p.cal === "mix" ? 0.86 : 1), cav = {};
+    for (const g of G) cav[g] = p.cal === "mix" || p.cal === g ? fav[g] * (gw[g] && g !== "HS" ? cl(cw[g] / (cw[g] + gw[g]), 0.25, 1) : 1) : 0;
+    const [cu, cll] = share(cw, cav, ccap);
+    const bq = { CQ: 0, DQ: 0 }, bw = { CQ: Math.max(0, cw.CQ - cu.CQ), DQ: Math.max(0, cw.DQ - cu.DQ) }, [bu] = share(bw, { CQ: (fav.CQ - cu.CQ) * 0.5, DQ: (fav.DQ - cu.DQ) * 0.5 }, CAP.baf * p.baf / 100);
+    bq.CQ = bu.CQ;
+    bq.DQ = bu.DQ;
+    const gcap = CAP.cgl * c.cgl * (p.cgl === "both" ? 0.82 : 1) * (p.cgl !== "both" && s.cgl !== "both" && p.cgl !== s.cgl ? 0.88 : 1);
+    const gav = { CQ: p.cgl !== "ga" ? fav.CQ - cu.CQ - bu.CQ : 0, DQ: p.cgl !== "gi" ? fav.DQ - cu.DQ - bu.DQ : 0, HS: 0 }, [gu, gl] = share({ CQ: gw.CQ + 200, DQ: gw.DQ + 100 }, gav, gcap);
+    for (const g of G) s.fh[g] += fh[g] - cu[g] - (bu[g] || 0) - (gu[g] || 0);
+    const bo = s.baf.shift();
+    s.baf.push(bq);
+    s.fin.CRCQ += cu.CQ * 0.985 + bo.CQ * 0.985;
+    s.fin.CRDQ += cu.DQ * 0.985 + bo.DQ * 0.985;
+    s.fin.CRHS += cu.HS * 0.985;
+    s.fin.GI += gu.CQ;
+    s.fin.GA += gu.DQ;
+    s.cgl = p.cgl;
+    r.out.cal = sum(cu) * 0.985;
+    r.cap.cal = CAP.cal;
+    r.out.baf = (bo.CQ + bo.DQ) * 0.985;
+    r.in.baf = bq.CQ + bq.DQ;
+    r.cap.baf = CAP.baf;
+    r.out.cgl = gu.CQ + gu.DQ;
+    r.cap.cgl = CAP.cgl;
+    r.giBy = gu;
+    r.crBy = cu;
+    why.cal = c.cal < 0.99 && cll < 50 ? p.maint === "cal" ? "shut for maintenance" : "breakdown" : cll < 50 ? "at full capacity" : sum(cav) < ccap * 0.9 ? "waiting for full hard coils" : "enough for orders";
+    why.cgl = c.cgl < 0.99 && gl < 50 ? p.maint === "cgl" ? "shut for maintenance" : "breakdown" : gl < 50 ? "at full capacity" : sum(gav) < gcap * 0.9 ? "waiting for full hard coils" : "enough for orders";
+    const giOrd = N.ord.GI, pcapc = CAP.ccl * p.ccl / 100, cin = Math.min(pcapc, Math.max(0, s.fin.GI * 0.8), N.pp / 0.98 + 100);
+    s.fin.GI -= cin;
+    s.fin.PP += cin * 0.98;
+    r.out.ccl = cin * 0.98;
+    r.cap.ccl = CAP.ccl;
+    why.ccl = cin >= pcapc - 20 ? p.ccl < 100 ? "your target" : "at full capacity" : N.pp < 50 ? "no paint orders waiting" : "waiting for galvanised coils";
+    let rail = CAP.rail * m.rail, road = p.road ? CAP.road : 0, rev = 0, roadT = 0, pen = 0;
+    const st = (k) => PROD[k].at === "hr" ? s.hr[PROD[k].g] : s.fin[k], take = (k, t) => {
+      if (PROD[k].at === "hr") s.hr[PROD[k].g] -= t;
+      else s.fin[k] -= t;
+    };
+    const ord = s.orders.slice().sort(p.ship === "value" ? (a, b) => b.price - a.price : (a, b) => a.due - b.due || b.price - a.price);
+    for (const o of ord) {
+      const t = Math.min(o.left, Math.max(0, st(o.k)), rail + road);
+      if (t <= 0) continue;
+      const a = Math.min(t, rail);
+      rail -= a;
+      road -= t - a;
+      roadT += t - a;
+      take(o.k, t);
+      o.left -= t;
+      rev += t * o.price;
+      r.ship.push({ id: o.id, k: o.k, t, who: o.who, done: o.left < 1 });
+    }
+    for (const o of s.orders) {
+      if (o.left < 1) {
+        s.done++;
+        if (o.due >= s.day) {
+          s.ontime++;
+          s.trust += 1.3;
+        } else s.trust += 0.2;
+      } else if (s.day > o.due) {
+        const L = s.day - o.due;
+        pen += o.left * o.price * 0.018;
+        s.trust -= 0.7;
+        r.late.push({ k: o.k, who: o.who, left: o.left, days: L });
+        if (L >= 6) {
+          o.dead = 1;
+          s.lost++;
+          s.trust -= 6;
+          pen += o.left * o.price * 0.05;
+          r.lost.push(o);
+        }
+      }
+    }
+    s.orders = s.orders.filter((o) => o.left >= 1 && !o.dead);
+    s.trust = cl(s.trust, 5, 100);
+    let spotT = 0, spotR = 0;
+    if (p.spot) {
+      const open = {};
+      for (const k of PK) open[k] = 0;
+      for (const o of s.orders) open[o.k] += o.left;
+      const E = needs(s);
+      for (const k of PK) {
+        const g = PROD[k].g;
+        let x = PROD[k].at === "hr" ? s.hr[g] - open[k] - E.fh[g] / 0.96 - 900 : s.fin[k] - open[k] - (k === "GI" ? E.pp : 0) - 150;
+        x = Math.min(Math.max(0, x), rail);
+        if (x < 150) continue;
+        rail -= x;
+        take(k, x);
+        spotT += x;
+        const f = cl(0.9 - 0.022 * (s.spot + spotT) / 1e3, 0.62, 0.9);
+        spotR += x * m.p[k] * f;
+      }
+    }
+    s.spot = s.spot * 0.72 + spotT;
+    rev += spotR;
+    r.spotT = spotT;
+    r.spotR = spotR;
+    r.roadT = roadT;
+    r.shipT = sum(r.ship.map((x) => x.t)) + spotT;
+    why.ship = rail < 50 ? m.rail < 1 ? "short of rail wagons" : "rail is full" : "all that was ready";
+    r.cap.ship = CAP.rail * m.rail + (p.road ? CAP.road : 0);
+    r.out.ship = r.shipT;
+    const kwh = KWH.base + hm * KWH.bf + slab * KWH.sms + r.in.hsm * KWH.hsm + sum(pu) * KWH.pltcm + sum(cu) * KWH.cal + r.in.baf * KWH.baf + r.out.cgl * KWH.cgl + cin * KWH.ccl;
+    const own = 62e5 * p.captive / 100, capx = COST.captive * (0.4 + 0.6 * m.coal / COST.coal), px = m.px * (p.night ? 0.86 : 1), grid = kwh - own, pw$ = own * capx + (grid > 0 ? grid * px : grid * m.px * 0.93);
+    r.kwh = kwh;
+    r.own = own;
+    r.grid = grid;
+    r.px = px;
+    r.capx = capx;
+    const val = (x) => {
+      let v = x.ore * x.orePx + x.coal * x.coalPx + sum(Object.fromEntries(x.oreIn.map((y, i) => [i, y[1] * x.orePx]))) + sum(Object.fromEntries(x.coalIn.map((y, i) => [i, y[1] * x.coalPx])));
+      return v;
+    };
+    const wip = (x) => {
+      let v = 0;
+      for (const g of G) v += x.slab[g] * VAL.slab[g] + x.hr[g] * VAL.hr[g] + x.fh[g] * VAL.fh[g];
+      for (const b of x.baf) v += b.CQ * VAL.fh.CQ + b.DQ * VAL.fh.DQ;
+      for (const k in x.fin) v += x.fin[k] * VAL.fin[k];
+      return v;
+    };
+    const over = (a, b) => Math.max(0, a - b), yard = over(sum(s.slab), YARD.slab) + over(sum(s.hr), YARD.hr) + over(sum(s.fh), YARD.fh) + over(sum(s.fin), YARD.fin);
+    const C = r.cost;
+    C.raw = hm * (1.6 * s.orePx * ox[2] + cr * 1.35 * s.coalPx + p.pci / 1e3 * COST.pciCoal * m.coal / COST.coal) + scrapT * m.scrap + cast.HS * 2400 + cast.DQ * 1e3 - pig * 21e3;
+    C.power = pw$;
+    C.conv = hm * COST.hm + slab * COST.sms + r.in.hsm * COST.hsm + sum(pu) * COST.pltcm + sum(cu) * COST.cal + r.in.baf * COST.baf + r.out.cgl * COST.cgl + cin * COST.ccl;
+    C.fixed = COST.fixed + (p.maint !== "none" ? 6e6 : 0) + Object.values(choice || {}).filter((x) => x === "proper").length * 4e6;
+    C.freight = roadT * COST.road;
+    C.late = pen;
+    C.stock = wip(s) * 9e-4 + val(s) * 5e-4 + yard * 600 + (s.ore > 22e4 ? (s.ore - 22e4) * 20 : 0) + (s.coal > 13e4 ? (s.coal - 13e4) * 40 : 0);
+    r.dStock = wip(s) - wip(s0);
+    r.rev = rev;
+    r.profit = rev + r.dStock - sum(C);
+    r.yard = yard;
+    r.wip = wip(s);
+    const util = { bf: p.bf / 100, sms: slab / CAP.sms, hsm: r.in.hsm / CAP.hsm * (p.hmode === "orders" ? 1.15 : 1), pltcm: sum(pu) / CAP.pltcm, cal: sum(cu) / CAP.cal, cgl: r.out.cgl / CAP.cgl };
+    for (const k in UNITS) if (p.maint !== k) s.health[k] = cl(s.health[k] - 6e-3 - 0.022 * util[k] * util[k] * (k === "bf" && p.bf > 100 ? 1 + 0.35 * (p.bf - 100) : 1), 0.2, 1);
+    s.profit += r.profit;
+    s.shipped += r.shipT;
+    s.day++;
+    r.trust = s.trust;
+    r.m = m;
+    return { s, r };
+  }
+  function auto(s) {
+    const N = needs(s), m = market(s.seed, s.level, s.day), tot = sum(N.slab) + 1, base = { CQ: 0.6, DQ: 0.23, HS: 0.17 }, w = {};
+    const T = sum(N.hr);
+    for (const g of G) w[g] = N.slab[g] + base[g] * 7e3;
+    const W = sum(w);
+    const r5 = (x) => Math.round(x / 5) * 5, back = sum(N.slab), tgt = back > 16e3 ? 100 : back > 7e3 ? 96 : back > 1500 ? 90 : 82;
+    const oreT = s.ore + sum(Object.fromEntries(s.oreIn.map((x, i) => [i, x[1]]))), coalT = s.coal + sum(Object.fromEntries(s.coalIn.map((x, i) => [i, x[1]])));
+    const low = Object.keys(UNITS).filter((k) => s.health[k] < 0.62 || s.weak[k]).sort((a, b) => s.health[a] - s.health[b])[0] || "none";
+    const top = (o) => Object.keys(o).sort((a, b) => o[b] - o[a])[0], cq = N.cr, over = s.orders.filter((o) => o.due <= s.day).length;
+    return {
+      buyOre: oreT < 13e4 ? 2e4 : oreT < 17e4 ? 16e3 : 0,
+      buyCoal: coalT < 75e3 ? 9e3 : coalT < 95e3 ? 6e3 : 0,
+      ore: "std",
+      bf: cl(tgt, s.bfPrev - 5, s.bfPrev + 5),
+      pci: 150,
+      scrap: 12,
+      dq: r5(100 * w.DQ / W),
+      hs: r5(100 * w.HS / W),
+      hsm: 100,
+      hmode: "orders",
+      pltcm: 100,
+      cal: "mix",
+      baf: 70,
+      cgl: N.gi > 200 && N.ga > 200 ? "both" : N.ga > N.gi ? "ga" : "gi",
+      ccl: 100,
+      captive: m.px > COST.captive ? 100 : 60,
+      night: false,
+      maint: low,
+      ship: "due",
+      road: over > 0 || m.rail < 1,
+      spot: true
+    };
+  }
+  function autoMarket(s, off) {
+    const m = market(s.seed, s.level, s.day), acc = [];
+    let load = sum(s.orders.map((o) => o.left));
+    for (const o of off.slice().sort((a, b) => b.price / m.p[b.k] - a.price / m.p[a.k])) {
+      const lead = o.due - s.day, k = s.orders.concat(acc).filter((x) => x.k === o.k).reduce((a, x) => a + x.left, 0);
+      const lim = { HRCQ: 2e4, HRHS: 9e3, CRCQ: 7500, CRDQ: 7500, CRHS: 5500, GI: 7500, GA: 7e3, PP: 4800 }[o.k];
+      if (k + o.q <= lim && load + o.q < 62e3 && o.price > m.p[o.k] * 0.94) {
+        acc.push({ ...o, st: "open" });
+        load += o.q;
+      }
+    }
+    return acc;
+  }
+  const HZ = 8, TV = 9e3, TR = 4e6;
+  function value(s, p, first) {
+    let x = run(s, p, "mean"), v = x.r.profit;
+    const day = x.r.profit;
+    for (let i = 1; i <= HZ; i++) {
+      x.s.orders.push(...autoMarket(x.s, offers(x.s.seed, x.s.level, x.s.day, x.s.trust, "?")));
+      x = run(x.s, auto(x.s), "mean");
+      v += x.r.profit;
+    }
+    const t = sum(x.s.slab) + sum(x.s.hr) + sum(x.s.fh) + sum(x.s.fin);
+    v += Math.min(t, 42e3) * TV + x.s.trust * TR;
+    return first ? [v, day] : v;
+  }
+  const DIM = { bf: [70, 75, 80, 85, 90, 95, 100, 105], pci: [120, 130, 140, 150, 160, 170, 180], scrap: [5, 8, 10, 12, 15, 18], ore: ["lean", "std", "rich"], dq: [0, 10, 15, 20, 25, 30, 35, 40], hs: [0, 10, 15, 20, 25, 30, 35], hsm: [70, 85, 100], hmode: ["campaign", "orders"], pltcm: [60, 80, 100], cal: ["mix", "CQ", "DQ", "HS"], baf: [0, 40, 70, 100], cgl: ["gi", "ga", "both"], ccl: [0, 50, 100], captive: [55, 75, 100], night: [false, true], maint: ["none", ...Object.keys(UNITS)], ship: ["due", "value"], road: [false, true], spot: [false, true] };
+  function optimise(s, p) {
+    let best = { ...p }, bv = value(s, p);
+    const v0 = bv;
+    const a = { ...auto(s), buyOre: p.buyOre, buyCoal: p.buyCoal }, av = value(s, a);
+    if (av > bv) {
+      best = a;
+      bv = av;
+    }
+    for (let pass = 0; pass < 3; pass++) {
+      let ch = false;
+      for (const k in DIM) {
+        for (const x of DIM[k]) {
+          if (x === best[k]) continue;
+          const q = { ...best, [k]: x };
+          if (q.dq + q.hs > 90) continue;
+          const v = value(s, q);
+          if (v > bv + 2e5) {
+            bv = v;
+            best = q;
+            ch = true;
+          }
+        }
+      }
+      if (!ch) break;
+    }
+    const tips = [];
+    for (const k in DIM) if (best[k] !== p[k]) {
+      const g = v0 - value(s, { ...p, [k]: best[k] });
+      const h = bv - value(s, { ...best, [k]: p[k] });
+      const gain = Math.max(-g, h);
+      if (gain > 3e5) tips.push({ k, from: p[k], to: best[k], gain });
+    }
+    tips.sort((x, y) => y.gain - x.gain);
+    return { best, gap: bv - v0, tips: tips.slice(0, 3) };
+  }
+  function par(seed, level, days) {
+    let s = start(seed, level), h = [];
+    for (let d = 1; d <= days; d++) {
+      s.orders.push(...autoMarket(s, offers(seed, level, d, s.trust)));
+      const x = run(s, auto(s), "real", {});
+      s = x.s;
+      h.push(s.profit);
+    }
+    return { h, s };
+  }
+  const API = { G, GN, PROD, PK, CAP, UNITS, COST, LV, YARD, DIM, hash, market, offers, negotiate, start, needs, failP, breakdowns, run, auto, autoMarket, value, optimise, par, sum, cl, clone, events };
+  if (typeof module !== "undefined") module.exports = API;
+  else root.SIM = API;
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>
+const MAP = /* @__PURE__ */ (() => {
+  const N = "#051C2C", T = (x, y, s, sz = 13, a = "middle", f = N) => '<text x="'.concat(x, '" y="').concat(y, '" font-size="').concat(sz, '" text-anchor="').concat(a, '" fill="').concat(f, '">').concat(s, "</text>");
+  const R = (x, y, w, h, f, r = 0, o = "") => '<rect x="'.concat(x, '" y="').concat(y, '" width="').concat(w, '" height="').concat(h, '" rx="').concat(r, '" fill="').concat(f, '" ').concat(o, "/>");
+  const hall = (x, y, w, h, wall, roof, n) => {
+    const k = w / n;
+    let p = "M".concat(x, " ").concat(y);
+    for (let i = 0; i < n; i++) p += "L".concat(x + i * k, " ").concat(y - 11, "L").concat(x + (i + 1) * k, " ").concat(y);
+    let win = "";
+    for (let i = 0; i < n; i++) win += R(x + i * k + k * 0.2, y + 8, k * 0.6, h * 0.28, "#DFF3FF", 1);
+    return '<path d="'.concat(p, 'Z" fill="').concat(roof, '"/>').concat(R(x, y, w, h, wall)).concat(win).concat(R(x + w - w * 0.22, y, w * 0.22, h, "#051C2C", 0, 'opacity=".1"')).concat(R(x, y + h - 5, w, 5, "#051C2C", 0, 'opacity=".22"'));
+  };
+  const stack = (x, y, w, h, f) => '<path d="M'.concat(x, " ").concat(y + h, "L").concat(x + w * 0.15, " ").concat(y, "H").concat(x + w * 0.85, "L").concat(x + w, " ").concat(y + h, 'Z" fill="').concat(f, '"/>').concat(R(x + w * 0.12, y + 5, w * 0.76, 5, "#fff"));
+  const puff = (x, y) => '<g class="puff" fill="#fff" opacity=".9"><circle cx="'.concat(x, '" cy="').concat(y, '" r="7"/><circle cx="').concat(x + 9, '" cy="').concat(y - 5, '" r="9"/><circle cx="').concat(x + 20, '" cy="').concat(y - 3, '" r="7"/></g>');
+  const coil = (x, y, r, f) => '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(r, '" fill="').concat(f, '"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(r * 0.62, '" fill="none" stroke="#051C2C" stroke-opacity=".28"/><circle cx="').concat(x, '" cy="').concat(y, '" r="').concat(r * 0.32, '" fill="#fff" stroke="#051C2C" stroke-opacity=".5"/>');
+  const art = {
+    raw: () => '<path d="M8 100 34 58 60 100Z" fill="#A5482B"/><path d="M34 58 60 100H42Z" fill="#7E331D"/><path d="M42 100 65 66 90 100Z" fill="#3B444C"/><path d="M65 66 90 100H72Z" fill="#262D33"/>',
+    bf: () => "".concat(stack(104, 44, 9, 56, "#C9D3DA")).concat([0, 1, 2].map((i) => '<path d="M'.concat(116 + i * 14, ' 100V60a6 6 0 0 1 12 0V100Z" fill="').concat(["#8FA9BC", "#7F9AAE", "#708CA1"][i], '"/>')).join(""), '<path d="M162 100 160 78 167 52V34H183V52L190 78 188 100Z" fill="#47657B"/><path d="M178 34H183V52L190 78 188 100H178Z" fill="#2F4A5E"/><path d="M165 34 171 20H179L185 34Z" fill="#E4581B"/><path d="M175 20V14H150L146 60" fill="none" stroke="#47657B" stroke-width="4"/>').concat(R(161, 88, 28, 12, "#FF9A3D", 2)),
+    sms: () => "".concat(stack(360, 22, 10, 40, "#C9D3DA")).concat(puff(364, 16)).concat(hall(222, 52, 158, 48, "#5E8FB3", "#E4581B", 6), '<path d="M242 98 238 78H262L258 98Z" fill="#33424E"/><ellipse cx="250" cy="78" rx="12" ry="3.4" fill="#FFB648"/><path d="M300 100V80Q300 72 310 72H326V78H312Q308 78 308 84V100Z" fill="#FF8A2B"/>'),
+    hsm: () => "".concat(hall(126, 150, 204, 46, "#6FA6C9", "#2C6E99", 8)).concat(R(126, 186, 204, 4, "#FF8A2B")).concat([0, 1, 2, 3].map((i) => R(170 + i * 30, 176, 9, 18, "#2C4557", 1)).join("")),
+    pltcm: () => "".concat(hall(96, 250, 214, 46, "#7FB7B0", "#1F7F7A", 8)).concat(R(104, 284, 64, 8, "#4CC7A1", 2)).concat([0, 1, 2, 3, 4].map((i) => '<circle cx="'.concat(204 + i * 18, '" cy="279" r="5" fill="#2C4557"/><circle cx="').concat(204 + i * 18, '" cy="289" r="5" fill="#2C4557"/>')).join("")).concat(R(172, 283, 134, 2.4, "#E8F0F5")),
+    cal: () => "".concat(R(282, 346, 98, 54, "#F0B26B", 3)).concat(R(282, 346, 98, 8, "#C9762B", 3), '<path d="M292 394V362l8 0V394V362h8V394h8V362h8V394h8V362h8V394h8V362h8V394" fill="none" stroke="#fff" stroke-width="2.6"/>').concat(R(359, 346, 21, 54, "#051C2C", 0, 'opacity=".12"')),
+    cgl: () => "".concat(hall(168, 370, 96, 30, "#A9BDCB", "#5E7C92", 4)).concat(R(214, 338, 24, 62, "#8AA3B5", 2)).concat(R(230, 338, 8, 62, "#051C2C", 0, 'opacity=".15"'), '<path d="M226 392V345" stroke="#fff" stroke-width="3"/>').concat(R(212, 388, 30, 12, "#DDE6EC", 2, 'stroke="#5E7C92"')),
+    ccl: () => "".concat(hall(48, 366, 104, 34, "#D9574A", "#A63327", 5)).concat(R(56, 384, 18, 12, "#FFC83D")).concat(R(78, 384, 18, 12, "#2F9BE6")).concat(R(100, 384, 18, 12, "#2FAE74")),
+    power: () => '<path d="M14 520Q26 490 18 462H48Q40 490 52 520Z" fill="#DCE5EB"/><path d="M36 462H48Q40 490 52 520H36Z" fill="#BCCAD4"/>'.concat(puff(24, 456)).concat(R(56, 492, 34, 28, "#7A93A6"), '<path d="M75 494 67 508H74L70 518 82 503H75L79 494Z" fill="#FFD23F"/>'),
+    maint: () => "".concat(R(112, 490, 62, 30, "#F2C230"), '<path d="M108 490 143 474 178 490Z" fill="#C2930F"/>').concat(R(134, 500, 20, 20, "#6B5208"), '<path d="M118 498l7 7m0-7-7 7" stroke="#6B5208" stroke-width="2.4"/>'),
+    ship: () => '<g id="train">'.concat([0, 1, 2].map((i) => "".concat(R(204 + i * 46, 508, 42, 6, "#3C5265", 1)).concat(coil(214 + i * 46, 500, 8, "#B7C8D4")).concat(coil(236 + i * 46, 500, 8, "#B7C8D4"), '<circle cx="').concat(212 + i * 46, '" cy="517" r="4" fill="#22313D"/><circle cx="').concat(238 + i * 46, '" cy="517" r="4" fill="#22313D"/>')).join(""), '<path d="M344 514V486H372V496H386V514Z" fill="#2251FF"/>').concat(R(350, 490, 14, 9, "#DFF3FF", 1), '<circle cx="352" cy="517" r="4.4" fill="#22313D"/><circle cx="376" cy="517" r="4.4" fill="#22313D"/></g>')
+  };
+  const ST = { raw: ["Ore and coal", 4, 14, 92, 122, 49], bf: ["Blast furnace", 98, 8, 98, 128, 147], sms: ["Steel shop, caster", 214, 8, 174, 128, 300], hsm: ["Hot mill", 120, 136, 216, 94, 228], pltcm: ["PLTCM", 90, 236, 226, 94, 203], cal: ["Annealing", 276, 338, 112, 96, 332], cgl: ["Galvanising", 164, 316, 106, 118, 217], ccl: ["Colour coating", 42, 350, 114, 84, 99], power: ["Power", 4, 446, 92, 108, 50], maint: ["Maintenance", 100, 466, 86, 88, 143], ship: ["Dispatch", 192, 456, 204, 98, 294] };
+  const PLY = { raw: 114, bf: 114, sms: 114, hsm: 209, pltcm: 309, cal: 413, cgl: 413, ccl: 413, power: 533, maint: 533, ship: 533 };
+  function svg(static_) {
+    const flow = (d, c, k) => '<path d="'.concat(d, '" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><path class="flow" data-f="').concat(k, '" d="').concat(d, '" fill="none" stroke="').concat(c, '" stroke-width="4" stroke-linejoin="round"/>');
+    return '<svg viewBox="0 0 400 '.concat(static_ ? 130 : 566, '" role="').concat(static_ ? "img" : "group", '" aria-label="Plant map"><defs><linearGradient id="sky').concat(static_ ? 1 : 0, '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9DDF8"/><stop offset="1" stop-color="#E9F7FE"/></linearGradient></defs>\n  ').concat(static_ ? "" : R(0, 0, 400, 130, "url(#sky0)"), '<path d="M0 84Q60 58 120 80T250 70T400 82V130H0Z" fill="#BFDDB5"/>').concat(R(0, 100, 400, 470, "#E4EBDD")).concat(static_ ? "" : [[0, 143, 400, 92], [0, 243, 400, 92], [0, 344, 400, 96], [0, 448, 400, 118]].map((q) => R(...q, "#EDF1EA")).join(""), "\n  ").concat(static_ ? "" : flow("M88 104H104", "#7E331D", "raw") + flow("M188 104H224", "#E4581B", "bf") + flow("M378 104H392V200H330", "#E4581B", "sms") + flow("M126 200H8V300H98", "#7F98AB", "hsm") + flow("M308 300H392V404H378", "#5E7C92", "pltcm") + flow("M286 404H262", "#5E7C92", "cg") + flow("M170 404H150", "#8AA3B5", "cc") + flow("M50 404H8V452H188V512H206", "#2251FF", "fin"), "\n  ").concat(static_ ? art.raw() + art.bf() + art.sms() : Object.keys(ST).map((k) => {
+      const [n, x, y, w, h, cx] = ST[k], py = PLY[k];
+      return '<g data-u="'.concat(k, '" role="button" tabindex="0" aria-label="').concat(n, '"><rect class="hit" x="').concat(x, '" y="').concat(y, '" width="').concat(w, '" height="').concat(h, '" rx="9" fill="#fff" fill-opacity="0" stroke="transparent"/>').concat(art[k](), '<g data-b="').concat(k, '" opacity="0"><circle cx="').concat(cx, '" cy="').concat(y + 26, '" r="12" fill="#C2301F"/><path d="M').concat(cx, " ").concat(y + 19, 'v8m0 4v1" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></g>').concat(T(cx, py + (k === "raw" || k === "bf" || k === "sms" ? 1 : 0), n, 13), '<text data-v="').concat(k, '" x="').concat(cx, '" y="').concat(py + 14, '" font-size="13" text-anchor="middle" fill="#4D5B66"></text></g>');
+    }).join(""), "\n  ").concat(static_ ? "" : '<g pointer-events="none" id="stk"></g>', "</svg>");
+  }
+  function stocks(s) {
+    const S = SIM.sum, t = (x) => (x / 1e3).toFixed(1) + " kt", row = (x, y, n2, f2, d) => Array.from({ length: Math.min(n2, 8) }, (_, i) => f2(x + d * (i % 4) * 13.5, y - Math.floor(i / 4) * 11)).join("");
+    const a = S(s.slab), b = S(s.hr), c = S(s.fh), f = S(s.fin), n = (x) => Math.max(1, Math.round(x / 2e3));
+    const slab = (x, y) => R(x - 6, y - 4, 13, 7, "#FF9A3D", 1, 'stroke="#B5480F" stroke-width=".8"');
+    return row(341, 190, n(a), slab, 1) + T(358, 157, "Slabs", 12) + T(358, 170, t(a), 12) + row(26, 190, n(b), (x, y) => coil(x, y, 6, "#A98A78"), 1) + T(60, 152, "Hot rolled coils", 12) + T(60, 165, t(b), 12) + row(324, 289, n(c), (x, y) => coil(x, y, 6, "#9FB4C3"), 1) + T(348, 254, "Full hard", 12) + T(348, 267, t(c), 12) + T(110, 442, "", 12) + T(300, 466, "Finished stock " + t(f), 12);
+  }
+  return { svg, stocks, ST };
+})();
+</script>
+<script>
+var _a, _b, _c, _d, _e, _f, _g;
+{
+  let home2 = function() {
+    cancelAnimationFrame(raf);
+    show2("home");
+    $("top").hidden = $("act").hidden = true;
+    $("homeart").innerHTML = MAP.svg(true);
+    const seg2 = (id, o, k) => {
+      $(id).innerHTML = o.map(([v, n]) => '<button type="button" data-v="'.concat(v, '" aria-pressed="').concat(pick[k] == v, '">').concat(n, "</button>")).join("");
+      $(id).onclick = (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        pick[k] = k === "len" ? +b.dataset.v : b.dataset.v;
+        home2();
+      };
+    };
+    seg2("lv", Object.entries(S.LV).map(([k, v]) => [k, v.n]), "lv");
+    seg2("len", [[10, "10 days"], [20, "20 days"], [30, "30 days"]], "len");
+    $("lvd").textContent = S.LV[pick.lv].d + ".";
+    if (!$("seed").value) $("seed").value = 100 + Math.floor(Math.random() * 900);
+    const old = g || load();
+    $("cont").hidden = !(old && old.step !== "end");
+    if (old) $("cont").textContent = "Continue day ".concat(old.s.day - (old.step === "review" ? 1 : 0), " of ").concat(old.days);
+    $("cont").onclick = () => {
+      g = old;
+      draw2();
+    };
+  }, newDay2 = function() {
+    g.off = S.offers(g.s.seed, g.s.level, g.s.day, g.s.trust);
+    const a = S.auto(g.s);
+    if (g.last && g.s.level !== "easy") g.plan = { ...g.last, maint: "none", buyOre: 0, buyCoal: 0, bf: g.last.bf };
+    else g.plan = a;
+    g.step = "market";
+    g.sel = null;
+    save();
+  }, show2 = function(id) {
+    for (const k of ["home", "market", "plan", "review"]) $(k).hidden = k !== id;
+  }, draw2 = function() {
+    if (!g) return home2();
+    cancelAnimationFrame(raf);
+    save();
+    $("top").hidden = $("act").hidden = false;
+    $("dlg").hidden = true;
+    const day = g.step === "review" || g.step === "end" ? g.s.day - 1 : g.s.day, pr = g.s.profit, p = g.par[Math.max(0, g.hist.length - 1)] || 0;
+    $("tday").textContent = "Day ".concat(day, " of ").concat(g.days);
+    $("kpi").innerHTML = '<div><dt>Profit</dt><dd class="'.concat(pr < 0 ? "dn" : "", '">').concat(cr(pr), "</dd></div><div><dt>Trust</dt><dd>").concat(Math.round(g.s.trust), "</dd></div><div><dt>On time</dt><dd>").concat(g.s.done + g.s.lost ? pc(100 * g.s.ontime / (g.s.done + g.s.lost)) : "–", "</dd></div>");
+    $("steps").innerHTML = STEPS.map((k, i) => '<li><button data-s="'.concat(k, '" ').concat(k === g.step || g.step === "end" && k === "review" ? 'aria-current="step"' : "", " ").concat(["market", "plan"].includes(k) && ["market", "plan"].includes(g.step) ? "" : "disabled", ">").concat(["Market", "Plan", "Run", "Review"][i], "</button></li>")).join("");
+    ({ market: market2, plan: plan2, run: () => {
+      g.step = "plan";
+      draw2();
+    }, review: review2, end: finish2 })[g.step]();
+  }, loadDays2 = function(s) {
+    const N = S.needs(s);
+    return [["Hot mill", S.sum(N.hr) / S.CAP.hsm / 0.93], ["PLTCM", S.sum(N.fh) / S.CAP.pltcm], ["Annealing", S.sum(N.cr) / (S.CAP.cal + S.CAP.baf * 0.7)], ["Galvanising", (N.gi + N.ga) / S.CAP.cgl], ["Colour coating", N.pp / S.CAP.ccl]];
+  }, market2 = function() {
+    show2("market");
+    const s = fresh(), m = S.market(s.seed, s.level, s.day), y = S.market(s.seed, s.level, s.day - 1), L = loadDays2(s), open = s.orders.slice().sort((a, b) => a.due - b.due);
+    const nw = g.off.filter((o) => o.st !== "no" && o.st !== "open"), st = (k) => S.PROD[k].at === "hr" ? s.hr[S.PROD[k].g] : s.fin[k];
+    $("market").innerHTML = hint("m", "Every accepted order must ship by its due date, or you pay a penalty and lose trust. Watch the order load: a line booked for more days than the due date allows will make you late.") + '<div class="news">'.concat(m.on.map((e) => '<p class="on"><b>'.concat(E(e.t), ".</b> ").concat(E(e.s), ". Ends after day ").concat(e.end, ".</p>")).join("")).concat(m.soon.map((e) => "<p><b>Heard today: ".concat(E(e.t.toLowerCase()), ".</b> ").concat(E(e.s), ", from day ").concat(e.day, ".</p>")).join(""), '</div>\n  <div class="two"><section><h2>').concat(nw.length ? nw.length + (nw.length > 1 ? " new orders" : " new order") : g.off.length ? "All orders answered" : "No new orders today", '</h2><div style="margin-top:12px">').concat(g.off.map((o, i) => {
+      const P = S.PROD[o.k], d = 100 * (o.price / m.p[o.k] - 1);
+      return '<div class="of"><div class="t"><h3>'.concat(E(P.n), '</h3><b class="num">').concat(T(o.q), "</b></div><p>").concat(E(o.who), ". Due day ").concat(o.due, ", in ").concat(o.due - s.day, ' days.</p><p class="num"><b>').concat(rs(o.price), '</b> a tonne, <span class="').concat(d >= 0 ? "up" : "dn", '">').concat(Math.abs(d) < 0.5 ? "at market price" : Math.abs(d).toFixed(1) + "% " + (d > 0 ? "above" : "below") + " market", '</span></p>\n   <div class="a">').concat(o.st === "open" ? '<b class="up" style="align-self:center">Accepted</b><button class="b g s" data-o="'.concat(i, '" data-a="undo">Undo</button>') : o.st === "no" ? '<span class="mut" style="align-self:center">'.concat(o.walk ? "The buyer went elsewhere" : "Rejected", "</span>").concat(o.walk ? "" : '<button class="b g s" data-o="'.concat(i, '" data-a="undo">Undo</button>')) : '<button class="b s" data-o="'.concat(i, '" data-a="yes">Accept</button>').concat(o.st === "new" ? '<button class="b g s" data-o="'.concat(i, '" data-a="price">Ask 3% more</button><button class="b g s" data-o="').concat(i, '" data-a="time">Ask 3 more days</button>') : '<span class="'.concat(o.st === "better" ? "up" : "mut", '" style="align-self:center">').concat(o.st === "better" ? "They agreed" : "They won’t move", "</span>"), '<button class="b g s" data-o="').concat(i, '" data-a="no">Reject</button>'), "</div></div>");
+    }).join(""), "</div>\n   <details ").concat(open.length < 7 ? "open" : "", "><summary>Order book: ").concat(open.length, " orders, ").concat(kt(S.sum(open.map((o) => o.left))), "</summary>").concat(open.map((o) => '<div class="oo"><span>'.concat(E(S.PROD[o.k].n), ", ").concat(E(o.who.toLowerCase()), '</span><b class="num">').concat(T(o.left), '</b><span class="sm ').concat(o.due < s.day ? "dn" : "mut", '">').concat(o.due < s.day ? "Late by ".concat(s.day - o.due, " day").concat(s.day - o.due > 1 ? "s" : "") : o.due === s.day ? "Due today" : "Due day " + o.due, '</span><span class="sm mut num">').concat(kt(st(o.k)), " in stock</span></div>")).join(""), '</details></section>\n  <section><h2>Order load</h2><p class="mut sm" style="margin:6px 0 8px">Days of work each line still has for accepted orders.</p>').concat(L.map(([n, d]) => '<div class="bar"><span>'.concat(n, '</span><i><u class="').concat(d > 6 ? "h" : "", '" style="width:').concat(Math.min(100, d * 10), '%"></u></i><span class="num">').concat(d.toFixed(1), " days</span></div>")).join(""), '\n   <h2 style="margin-top:26px">Prices today</h2><p class="mut sm" style="margin:6px 0 8px">Rupees a tonne, and change since yesterday.</p><div class="px num">').concat(S.PK.map((k) => {
+      const d = 100 * (m.p[k] / y.p[k] - 1);
+      return "<span>".concat(S.PROD[k].n, "</span><span>").concat(rs(m.p[k]), '</span><span class="').concat(d > 0.05 ? "up" : d < -0.05 ? "dn" : "mut", '">').concat(d > 0 ? "+" : d < 0 ? "−" : "").concat(Math.abs(d).toFixed(1), "%</span>");
+    }).join("")).concat([["Iron ore", "ore"], ["Coking coal", "coal"], ["Scrap", "scrap"]].map(([n, k]) => {
+      const d = 100 * (m[k] / y[k] - 1);
+      return '<span class="mut">'.concat(n, "</span><span>").concat(rs(m[k]), '</span><span class="mut">').concat(d > 0 ? "+" : d < 0 ? "−" : "").concat(Math.abs(d).toFixed(1), "%</span>");
+    }).join(""), "</div></section></div>");
+    $("fc").innerHTML = "<b>".concat(kt(S.sum(g.off.filter((o) => o.st === "open").map((o) => o.q))), '</b><span class="sm mut">accepted today</span>');
+    btn2("Plan the day", () => {
+      g.step = "plan";
+      draw2();
+      scrollTo(0, 0);
+    });
+  }, btn2 = function(s, f, d) {
+    const n = $("next");
+    n.textContent = s;
+    n.onclick = f;
+    n.disabled = !!d;
+  }, live2 = function(u, s, r) {
+    const N = S.needs(s), c = S.CAP, inn = (a) => S.sum(Object.fromEntries(a.map((x, i) => [i, x[1]]))), m = r.m;
+    return {
+      raw: () => kv([["Ore in the yard", kt(s.ore) + ", " + (s.ore / Math.max(1, r.out.bf * 1.6)).toFixed(0) + " days"], ["Ore on the way", kt(inn(s.oreIn))], ["Coal in the yard", kt(s.coal) + ", " + (s.coal / 6300).toFixed(0) + " days"], ["Coal on the way", kt(inn(s.coalIn))], ["Ore price today", rs(m.ore) + " (usual " + rs(S.COST.ore) + ")"], ["Coal price today", rs(m.coal) + " (usual " + rs(S.COST.coal) + ")"]]),
+      bf: () => kv([["Hot metal", T(r.out.bf)], ["Coke rate", Math.round(r.coke) + " kg a tonne"], ["Output lost to instability", pc(r.unst * 100)], ["Yesterday", pc(s.bfPrev)]]),
+      sms: () => kv([["Slabs", T(r.out.sms)], ["Hot metal wasted", T(r.pig)], ...S.G.map((k) => [S.GN[k] + ": cast, needed", T(r.cast[k]) + ", " + T(N.slab[k])])]),
+      hsm: () => kv([["Coils rolled", T(r.out.hsm)], ["Still needed for orders", T(S.sum(N.hr))], ["Limited by", r.why.hsm]]),
+      pltcm: () => kv([["Full hard coils", T(r.out.pltcm)], ["Still needed for orders", T(S.sum(N.fh))], ["Limited by", r.why.pltcm]]),
+      cal: () => kv([["From CAL today", T(r.out.cal)], ["Into batch furnaces", T(r.in.baf)], ["Out of batch today", T(r.out.baf)], ...S.G.map((k) => ["Needed: " + S.GN[k].toLowerCase(), T(N.cr[k])])]),
+      cgl: () => kv([["Coated today", T(r.out.cgl)], ["Needed: galvanised", T(N.gi)], ["Needed: galvannealed", T(N.ga)], ["Limited by", r.why.cgl]]),
+      ccl: () => kv([["Painted today", T(r.out.ccl)], ["Needed for orders", T(N.pp)], ["Limited by", r.why.ccl]]),
+      power: () => kv([["Plant needs", (r.kwh / 1e6).toFixed(1) + " million units"], ["Own power costs", "₹" + r.capx.toFixed(2) + " a unit"], ["Exchange price today", "₹" + r.px.toFixed(2) + " a unit"], [r.grid > 0 ? "Buying" : "Selling", (Math.abs(r.grid) / 1e6).toFixed(1) + " million units"], ["Power bill", cr(r.cost.power)]]),
+      maint: () => Object.entries(S.UNITS).map(([k, n]) => {
+        const h = s.health[k], f = S.failP(h, s.level, s.weak[k]);
+        return '<div class="bar"><span>'.concat(n, '</span><i><u class="').concat(h < 0.62 ? "h" : "", '" style="width:').concat(h * 100, '%"></u></i><span class="num" title="Chance of a breakdown today">').concat(pc(f * 100), " risk</span></div>");
+      }).join(""),
+      ship: () => kv([["Leaves today", T(r.shipT)], ["Of that, spot sales", T(r.spotT)], ["Rail wagons for", T(S.CAP.rail * m.rail)], ["Road freight", cr(r.cost.freight)], ["Late penalties", cr(r.cost.late, 2)]])
+    }[u]();
+  }, fore2 = function() {
+    const s = fresh();
+    return live1 = S.run(s, g.plan, "mean");
+  }, plan2 = function() {
+    show2("plan");
+    $("clock").hidden = true;
+    $("alerts").hidden = false;
+    $("chips").hidden = false;
+    $("planhint").innerHTML = hint("p", "Tap a unit on the map to set it. Orange numbers show what is holding the plant back. The bar at the bottom forecasts today’s profit.");
+    $("mapbox").innerHTML = MAP.svg();
+    $("mapbox").onclick = (e) => {
+      const u = e.target.closest("[data-u]");
+      if (u && g.step === "plan") sel2(u.dataset.u);
+    };
+    $("mapbox").onkeydown = (e) => {
+      const u = e.target.closest("[data-u]");
+      if (u && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        sel2(u.dataset.u);
+      }
+    };
+    $("chips").innerHTML = (g.s.level !== "hard" || g.s.day === 1 ? '<button data-q="auto">Use standard plan</button>' : "") + (g.last ? '<button data-q="last">Repeat yesterday</button>' : "") + Object.keys(SHORT).map((k) => '<button data-c="'.concat(k, '" aria-pressed="').concat(g.sel === k, '">').concat(SHORT[k], "</button>")).join("");
+    if (innerWidth >= 900 && !g.sel) g.sel = "bf";
+    sheet2();
+    upd2();
+    btn2("Run the day", runDay2);
+  }, sel2 = function(u) {
+    g.sel = u;
+    sheet2();
+    upd2();
+    for (const b of $("chips").querySelectorAll("[data-c]")) b.setAttribute("aria-pressed", b.dataset.c === u);
+    if (innerWidth < 900) {
+      const q = $("mapbox").querySelector('[data-u="'.concat(u, '"]')).getBoundingClientRect(), top = $("top").offsetHeight;
+      scrollBy(0, q.top - top - 10);
+    }
+  }, sheet2 = function() {
+    const b = $("sheet"), u = g.sel;
+    b.hidden = !u;
+    $("plan").classList.toggle("open", !!u);
+    if (!u) return;
+    b.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>'.concat(UL[u], '</h2><span style="flex:none"><button class="nx" id="nx">Next unit</button> <button class="nx" id="x">Close</button></span></div>').concat(PANEL[u](), '<div id="live"></div>').concat(why(WHY[u]));
+    b.scrollTop = 0;
+    $("x").onclick = () => {
+      g.sel = null;
+      sheet2();
+      upd2();
+    };
+    $("nx").onclick = () => {
+      const k = Object.keys(UL);
+      sel2(k[(k.indexOf(u) + 1) % k.length]);
+    };
+  }, paint2 = function(r, s, f = 1) {
+    const v = { raw: kt(s.ore) + " ore", bf: T(r.out.bf * f), sms: T(r.out.sms * f), hsm: T(r.out.hsm * f), pltcm: T(r.out.pltcm * f), cal: T((r.out.cal + r.out.baf) * f), cgl: T(r.out.cgl * f), ccl: T(r.out.ccl * f), power: "₹" + r.px.toFixed(1) + " a unit", maint: g.plan.maint === "none" ? "None today" : S.UNITS[g.plan.maint], ship: T(r.shipT * f) }, tight = bott2(r);
+    for (const k in v) {
+      const e = $("mapbox").querySelector('[data-v="'.concat(k, '"]'));
+      if (e) {
+        e.textContent = v[k];
+        e.setAttribute("fill", k === tight ? "#C4430E" : "#4D5B66");
+      }
+    }
+    for (const e of $("mapbox").querySelectorAll("[data-u]")) e.classList.toggle("sel", g.step === "plan" && e.dataset.u === g.sel);
+  }, bott2 = function(r) {
+    const N = S.needs(fresh()), q = [["hsm", S.sum(N.hr)], ["pltcm", S.sum(N.fh)], ["cgl", N.gi + N.ga], ["cal", S.sum(N.cr)], ["ccl", N.pp]].map(([k, n]) => [k, /capacity|target|maintenance|breakdown/.test(r.why[k]) ? n / S.CAP[k] : 0]);
+    q.push(["ship", /wagons|full/.test(r.why.ship) ? 3 : 0]);
+    const w = S.sum(N.slab) / S.CAP.sms;
+    q.push(["bf", r.why.sms === "all hot metal used" ? w : 0], ["sms", r.why.sms !== "all hot metal used" ? w : 0]);
+    q.sort((a, b) => b[1] - a[1]);
+    return q[0][1] > 0.6 ? q[0][0] : "";
+  }, upd2 = function() {
+    const { r, s: after } = fore2(), s = fresh();
+    paint2(r, s);
+    $("stk").innerHTML = MAP.stocks(s);
+    if ($("live") && g.sel) $("live").innerHTML = live2(g.sel, s, r);
+    if ($("cq")) $("cq").textContent = "The remaining ".concat(100 - g.plan.dq - g.plan.hs, "% is commercial grade.");
+    const A = [], inn = (a, d) => S.sum(Object.fromEntries(a.filter((x) => x[0] <= s.day + d).map((x, i) => [i, x[1]])));
+    const cd = (s.coal + inn(s.coalIn, 3) + 0) / 6300;
+    if (cd < 6) A.push(["raw", "Coal for about ".concat(Math.floor(cd), " days")]);
+    const od = (s.ore + inn(s.oreIn, 2)) / 15500;
+    if (od < 4) A.push(["raw", "Ore for about ".concat(Math.floor(od), " days")]);
+    for (const k in S.UNITS) {
+      const f = S.failP(s.health[k], s.level, s.weak[k]);
+      if (f > 0.16 && g.plan.maint !== k) A.push(["maint", "".concat(S.UNITS[k], ": ").concat(pc(f * 100), " breakdown risk")]);
+    }
+    const due = s.orders.filter((o) => o.due <= s.day), sh = due.filter((o) => {
+      const q = r.ship.find((x) => x.id === o.id);
+      return !q || !q.done;
+    });
+    if (sh.length) A.push(["ship", "".concat(sh.length, " order").concat(sh.length > 1 ? "s" : "", " due will miss today")]);
+    if (r.pig > 200) A.push(["sms", "".concat(T(r.pig), " of hot metal wasted")]);
+    if (after.slab && r.yard > 0) A.push(["hsm", "A stock yard is overflowing"]);
+    $("alerts").innerHTML = A.slice(0, 4).map(([u, x]) => '<button data-u="'.concat(u, '">').concat(x, "</button>")).join("");
+    $("alerts").onclick = (e) => {
+      const b = e.target.closest("[data-u]");
+      if (b) sel2(b.dataset.u);
+    };
+    $("fc").innerHTML = '<b class="'.concat(r.profit < 0 ? "dn" : "", '">').concat(cr(r.profit), '</b><span class="sm mut">forecast today</span>');
+  }, runDay2 = function() {
+    g.sel = null;
+    sheet2();
+    const s0 = fresh(), p = { ...g.plan }, brk = S.breakdowns(s0, p), choice = {};
+    for (const b of brk) choice[b.k] = "quick";
+    let res = S.run(s0, p, "real", choice), h = 0, sp = 1, last = 0, stop = false, asked = {};
+    g.step = "run";
+    for (const b of $("steps").querySelectorAll("button")) {
+      b.disabled = true;
+      b.dataset.s === "run" ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current");
+    }
+    $("planhint").innerHTML = "";
+    $("alerts").hidden = $("chips").hidden = true;
+    $("clock").hidden = false;
+    $("clock").innerHTML = '<b class="num" id="hh">06:00</b><span id="say">Morning shift takes over</span><span class="sp"><button class="b g s" id="fast">Faster</button><button class="b g s" id="skip">Skip</button></span>';
+    $("fast").onclick = () => {
+      sp = sp === 1 ? 3 : 1;
+      $("fast").textContent = sp === 1 ? "Faster" : "Slower";
+    };
+    btn2("Running", null, true);
+    scrollTo(0, 0);
+    const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, still = calm ? 0.25 : 1, badge = (k, on) => {
+      var _a2;
+      return (_a2 = $("mapbox").querySelector('[data-b="'.concat(k, '"]'))) == null ? void 0 : _a2.setAttribute("opacity", on ? 1 : 0);
+    };
+    if (p.maint !== "none") $("say").textContent = S.UNITS[p.maint] + " is down for maintenance";
+    const done = () => {
+      cancelAnimationFrame(raf);
+      const k = res.r;
+      g.lastState = s0;
+      g.s = res.s;
+      g.last = p;
+      g.rep = k;
+      g.choice = choice;
+      g.tipd = S.optimise(s0, p);
+      g.hist.push({ p: g.s.profit, d: k.profit });
+      g.off = [];
+      g.step = g.s.day > g.days ? "review" : "review";
+      save();
+      draw2();
+      scrollTo(0, 0);
+    };
+    const ask = (b) => new Promise((ok) => {
+      const d = $("dlg"), n = S.UNITS[b.k];
+      d.innerHTML = '<div class="dbox" role="dialog" aria-modal="true" aria-label="'.concat(n, ' has stopped"><h2>').concat(n, ' has stopped</h2><p style="margin-top:8px">The crew is waiting for your call.</p><div class="ch"><button data-r="quick"><b>Quick fix</b>Lose about a quarter of the day. The unit stays worn, and may stop again tomorrow.</button><button data-r="proper"><b>Proper repair</b>Lose about half the day and ₹0.4 cr. The unit comes back in better shape.</button></div></div>');
+      d.hidden = false;
+      d.querySelector("button").focus();
+      d.onclick = (e) => {
+        const q = e.target.closest("[data-r]");
+        if (!q) return;
+        d.onclick = null;
+        d.hidden = true;
+        ok(q.dataset.r);
+      };
+    });
+    const hit = async (b) => {
+      asked[b.k] = 1;
+      stop = true;
+      badge(b.k, 1);
+      choice[b.k] = await ask(b);
+      res = S.run(s0, p, "real", choice);
+      $("say").textContent = "".concat(S.UNITS[b.k], ": ").concat(choice[b.k] === "quick" ? "patched and restarting" : "full repair under way");
+      setTimeout(() => badge(b.k, 0), 2600 / sp);
+      stop = false;
+      last = 0;
+    };
+    $("skip").onclick = async () => {
+      stop = true;
+      cancelAnimationFrame(raf);
+      for (const b of brk) if (!asked[b.k]) await hit(b);
+      done();
+    };
+    const lines = [[0.02, "Morning shift takes over"], [0.3, "Hot metal reaches the steel shop on time"], [0.36, "Afternoon shift takes over"], [0.62, "Coils moving to the finishing lines"], [0.7, "Night shift takes over"], [0.86, "Last rake is loading"]];
+    let li = 0;
+    const tr = $("mapbox").querySelector("#train");
+    const tick = (ts) => {
+      raf = requestAnimationFrame(tick);
+      if (stop) {
+        last = 0;
+        return;
+      }
+      if (last) h = Math.min(1, h + (ts - last) / 11e3 * sp / still);
+      last = ts;
+      const b = brk.find((x) => !asked[x.k] && h >= x.at);
+      if (b) hit(b);
+      const m = Math.floor((6 + h * 24) * 60);
+      $("hh").textContent = String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(Math.floor(m % 60 / 10) * 10).padStart(2, "0");
+      while (li < lines.length && h >= lines[li][0]) {
+        if (!brk.some((x) => Math.abs(x.at - h) < 0.1)) $("say").textContent = lines[li][1];
+        li++;
+      }
+      paint2(res.r, s0, h);
+      if (tr && !calm) tr.setAttribute("transform", "translate(".concat(h > 0.88 ? (h - 0.88) * 1900 : 0, " 0)"));
+      if (h >= 1) done();
+    };
+    raf = requestAnimationFrame(tick);
+  }, reason2 = function(k, a, b, r) {
+    const up = b > a;
+    return {
+      bf: up ? "Orders were waiting for steel, so more hot metal would have found a buyer." : "The plant made more steel than orders needed, so the extra only sat in the yard.",
+      pci: up ? "Injected coal is cheaper than coke, and the furnace had room for more before turning unstable." : "So much coal injection made the furnace unstable and cost output.",
+      scrap: up ? "Scrap stretches hot metal, and more steel was wanted." : "Scrap cost more than hot metal, and the extra steel was not needed.",
+      ore: b === "rich" ? "Better ore would have paid for itself in output and coke." : "Good ore was wasted on a day when output was not the limit.",
+      dq: up ? "Drawing-grade orders were short of slabs." : "More drawing grade was cast than orders could use.",
+      hs: up ? "High strength orders were short of slabs." : "More high strength was cast than orders could use.",
+      hsm: up ? "The mill had slabs and orders waiting." : "Rolling ahead of orders only added wear and stock.",
+      hmode: b === "campaign" ? "Two grades covered most of the need, so fewer roll changes would have gained output." : "A grade left out of the campaign was needed downstream.",
+      pltcm: up ? "Finishing lines were short of full hard coils." : "Full hard coils were piling up faster than the finishing lines could use them.",
+      cal: b === "mix" ? "More than one grade was needed downstream." : "One grade covered most of the need, and a single-grade run gives 14% more.",
+      baf: up ? "Batch furnaces had room, and would have fed orders three days from now." : "Coils sent to batch are locked up for three days, and the other lines needed them.",
+      cgl: b === "both" ? "Orders for both coatings were waiting." : "One coating covered the need, without losing time to a changeover.",
+      ccl: up ? "Paint orders were waiting." : "Painting ahead of orders used up galvanised coils.",
+      captive: up ? "Exchange power at ₹".concat(r.px.toFixed(1), " cost more than your own at ₹").concat(r.capx.toFixed(1), ".") : "Exchange power at ₹".concat(r.px.toFixed(1), " was cheaper than your own at ₹").concat(r.capx.toFixed(1), "."),
+      night: b ? "Power was dear enough to be worth the slower mill." : "The hot mill was worth more than the cheaper night power.",
+      maint: b === "none" ? "That unit was needed today, and could have waited." : "Its wear was building, and today was a cheap day to stop it.",
+      ship: "It would have cut penalties or brought in more money sooner.",
+      road: b ? "Rail was full while finished coils waited." : "Rail alone could carry what was ready.",
+      spot: b ? "Stock that no order needed was tying up money." : "The spare stock would have been worth more against coming orders."
+    }[k];
+  }, bars2 = function(o) {
+    const m = Math.max(...o.map((x) => Math.abs(x[1])));
+    return o.map(([n, v, c]) => '<div class="bar m"><span>'.concat(n, '</span><i><u class="').concat(c || "", '" style="width:').concat(100 * Math.abs(v) / m, '%"></u></i><span class="num">').concat(cr(v), "</span></div>")).join("");
+  }, review2 = function() {
+    show2("review");
+    const r = g.rep, c = r.cost, i = g.hist.length - 1, ahead = g.s.profit - g.par[i], tp = g.tipd, k = (() => {
+      const f = g.s, o = g.off;
+      g.s = g.lastState;
+      g.off = [];
+      const b = bott2(r);
+      g.s = f;
+      g.off = o;
+      return b;
+    })();
+    const lim = k ? "".concat(UL[k], " set the pace. ").concat(k === "bf" ? "Orders were waiting for more steel" : ((x) => x[0].toUpperCase() + x.slice(1))({ "at full capacity": "It ran flat out and orders still waited", "your target": "You held it below full speed while orders waited", "breakdown": "A breakdown cut its day short", "shut for maintenance": "It was down for maintenance while orders waited" }[r.why[k]] || r.why[k]), ".") : "No unit was short of capacity. Orders, not equipment, set the limit.";
+    $("review").innerHTML = hint("r", "“Sharper plan” compares your settings with the best plan the optimiser found from the same morning, looking 8 days ahead with average luck.") + '<h2 class="big">'.concat(r.profit >= 0 ? "Earned" : "Lost", " ").concat(cr(Math.abs(r.profit)), " on day ").concat(r.day, '</h2><p style="margin-top:8px;font-size:18px">').concat(lim, '</p>\n  <p style="margin-top:4px" class="').concat(ahead >= 0 ? "up" : "dn", '"><b>').concat(cr(Math.abs(ahead)), " ").concat(ahead >= 0 ? "ahead of" : "behind", ' the standard planner</b> for the month so far.</p>\n  <section class="band"><h2>Sharper plan: ').concat(tp.gap > 5e5 ? cr(tp.gap) + " more" : "you found it", '</h2><p class="mut sm" style="margin-top:4px">').concat(tp.gap > 5e5 ? "Over this day and the next eight. The changes that mattered most:" : "The optimiser could not beat your settings by a useful amount.", "</p>").concat(tp.tips.map((x) => '<div class="tip"><div class="t"><span>'.concat(FN[x.k][0], ": ").concat(FN[x.k][1](x.from), " to ").concat(FN[x.k][1](x.to), '</span><span class="num up">+').concat(cr(x.gain), '</span></div><p class="mut">').concat(reason2(x.k, x.from, x.to, r), "</p></div>")).join(""), '</section>\n  <div class="two"><section><h2>Where the money went</h2><div style="margin-top:10px">').concat(bars2([["Sales", r.rev], ["Raw materials", -c.raw, "h"], ["Running costs", -c.conv, "h"], ["Fixed costs", -c.fixed, "h"], ["Power", -c.power, "h"], ["Late penalties", -c.late, "h"], ["Trucks", -c.freight, "h"], ["Holding stock", -c.stock, "h"], ["Change in stock", r.dStock, r.dStock < 0 ? "h" : "z"]].filter((x) => Math.abs(x[1]) > 4e5)), '</div>\n   <h2 style="margin-top:26px">Orders</h2><div style="margin-top:8px">').concat(r.ship.filter((x) => x.done).map((x) => '<div class="oo"><span>'.concat(E(S.PROD[x.k].n), ", ").concat(E(x.who.toLowerCase()), '</span><b class="up">Completed</b></div>')).join("")).concat(r.late.map((x) => '<div class="oo"><span>'.concat(E(S.PROD[x.k].n), ", ").concat(E(x.who.toLowerCase()), '</span><b class="dn">').concat(x.days >= 6 ? "Cancelled" : "Late " + x.days + (x.days > 1 ? " days" : " day"), '</b><span class="sm mut">').concat(T(x.left), " still to ship</span></div>")).join("") || (r.ship.some((x) => x.done) ? "" : '<p class="mut">Nothing completed and nothing late.</p>'), '</div></section>\n  <section><h2>How each unit ran</h2><div style="margin-top:10px">').concat(["bf", "sms", "hsm", "pltcm", "cal", "cgl", "ccl", "ship"].map((u) => '<div style="padding:5px 0"><div class="bar m" style="min-height:24px"><span>'.concat(u === "sms" ? "Steel shop" : u === "cal" ? "CAL" : u === "cgl" ? "Galvanising" : UL[u], '</span><i><u class="').concat(u === k ? "h" : "", '" style="width:').concat(Math.min(100, 100 * r.out[u] / r.cap[u]), '%"></u></i><span class="num">').concat(T(r.out[u]), '</span></div><p class="sm mut">').concat(((x) => x[0].toUpperCase() + x.slice(1))(WY[r.why[u]] || r.why[u]), "</p></div>")).join(""), "</div></section></div>");
+    $("fc").innerHTML = "<b>".concat(T(r.shipT), '</b><span class="sm mut">shipped</span>');
+    const over = g.s.day > g.days;
+    btn2(over ? "See your result" : "Start day " + g.s.day, () => {
+      if (over) g.step = "end";
+      else newDay2();
+      draw2();
+      scrollTo(0, 0);
+    });
+  }, finish2 = function() {
+    show2("review");
+    const P = g.s.profit, Q = g.par[g.days - 1], x = (P - Q) / Math.max(1e8, Math.abs(Q)), rank = x > 0.2 ? "Master planner" : x > 0.05 ? "Head of planning" : x > -0.08 ? "Senior planner" : x > -0.3 ? "Planner" : "Trainee planner", ot = 100 * g.s.ontime / Math.max(1, g.s.done + g.s.lost);
+    $("review").innerHTML = '<p class="mut">Month '.concat(E(g.s.seed), ", ").concat(S.LV[g.s.level].n, " level, ").concat(g.days, ' days</p><h2 class="big">').concat(rank, ": ").concat(cr(P), '</h2><p style="font-size:18px;margin-top:8px"><b class="').concat(P >= Q ? "up" : "dn", '">').concat(cr(Math.abs(P - Q)), " ").concat(P >= Q ? "ahead of" : "behind", " the standard planner</b>, who made ").concat(cr(Q), ' from the same market.</p>\n  <div style="margin-top:20px"><svg id="chart" role="img" aria-label="Profit by day, you and the standard planner"></svg></div>\n  <div class="kv num" style="max-width:460px;font-size:18px">').concat([["Shipped", kt(g.s.shipped)], ["Orders completed", g.s.done], ["On time", pc(ot)], ["Orders cancelled", g.s.lost], ["Buyer trust", Math.round(g.s.trust) + " of 100"], ["Best day", cr(Math.max(...g.hist.map((h) => h.d)))], ["Worst day", cr(Math.min(...g.hist.map((h) => h.d)))]].map(([a, b]) => '<span class="mut">'.concat(a, "</span><span>").concat(b, "</span>")).join(""), '</div>\n  <p style="margin-top:18px;max-width:40em">').concat(ot < 80 ? "Late orders cost you most. Take fewer orders on lines that are already booked for more than six days." : x > 0.05 ? "You beat the plan by matching grades to orders and keeping the plant steady. Try the next level, or a colleague on the same month number." : "Look for the unit that sets the pace each day, and put your effort there. Everything else only has to keep up with it.", "</p>");
+    const c = $("chart"), d = () => {
+      const w = c.clientWidth, h = 220, a = [0, ...g.hist.map((q) => q.p)], b = [0, ...g.par.slice(0, g.days)], lo = Math.min(0, ...a, ...b), hi = Math.max(1e7, ...a, ...b), X = (i) => 8 + i * (w - 120) / g.days, Y = (v) => h - 26 - (v - lo) / (hi - lo) * (h - 50), L = (q) => q.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1)).join("");
+      let ya = Y(a[a.length - 1]), yb = Y(b[b.length - 1]);
+      if (Math.abs(ya - yb) < 18) {
+        const m = (ya + yb) / 2, s = ya <= yb ? -9 : 9;
+        ya = m + s;
+        yb = m - s;
+      }
+      c.innerHTML = '<path d="M8 '.concat(Y(0), "H").concat(w - 112, '" stroke="#D5DFE6" stroke-width="2"/><path d="').concat(L(b), '" fill="none" stroke="#9DB4C5" stroke-width="4"/><path d="').concat(L(a), '" fill="none" stroke="#2251FF" stroke-width="5" stroke-linejoin="round"/><g font-size="15" font-weight="600"><text x="').concat(w - 104, '" y="').concat(ya + 5, '" fill="#2251FF">You</text><text x="').concat(w - 104, '" y="').concat(yb + 5, '" fill="#4D5B66">Standard</text><text x="8" y="').concat(h - 4, '" fill="#4D5B66">Day 1</text><text x="').concat(w - 112, '" y="').concat(h - 4, '" text-anchor="end" fill="#4D5B66">Day ').concat(g.days, "</text></g>");
+    };
+    d();
+    const ro = window.ResizeObserver ? new ResizeObserver(d) : null;
+    if (ro) ro.observe(c);
+    else addEventListener("resize", d);
+    $("fc").innerHTML = '<span class="sm mut">Month finished</span>';
+    btn2("Play again", () => {
+      g = null;
+      try {
+        localStorage.removeItem(KEY);
+      } catch {
+      }
+      $("seed").value = "";
+      home2();
+      scrollTo(0, 0);
+    });
+  };
+  var home = home2, newDay = newDay2, show = show2, draw = draw2, loadDays = loadDays2, market = market2, btn = btn2, live = live2, fore = fore2, plan = plan2, sel = sel2, sheet = sheet2, paint = paint2, bott = bott2, upd = upd2, runDay = runDay2, reason = reason2, bars = bars2, review = review2, finish = finish2;
+  {
+    const f = document.createElement("div");
+    f.style.cssText = "display:flex;flex-direction:column;row-gap:1px;position:absolute";
+    f.append(document.createElement("i"), document.createElement("i"));
+    document.body.append(f);
+    if (f.scrollHeight !== 1) document.documentElement.classList.add("nogap");
+    f.remove();
+  }
+  const S = SIM, $ = (i) => document.getElementById(i), E = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const cr = (x, d = 1) => (x < 0 ? "−" : "") + "₹" + Math.abs(x / 1e7).toFixed(d) + " cr", t = (x) => Math.round(x / 10) * 10, T = (x) => t(x).toLocaleString("en-IN") + " t", kt = (x) => (x / 1e3).toFixed(1) + " kt", rs = (x) => "₹" + Math.round(x).toLocaleString("en-IN"), pc = (x) => Math.round(x) + "%";
+  const KEY = "steelplant.v1";
+  let g = null, raf = 0;
+  const UL = { raw: "Ore and coal", bf: "Blast furnace", sms: "Steel shop and caster", hsm: "Hot mill", pltcm: "PLTCM", cal: "Annealing", cgl: "Galvanising line", ccl: "Colour coating", power: "Power", maint: "Maintenance", ship: "Dispatch" };
+  const SHORT = { raw: "Ore, coal", bf: "Furnace", sms: "Steel", hsm: "Hot mill", pltcm: "PLTCM", cal: "Annealing", cgl: "Galvanising", ccl: "Colour", power: "Power", maint: "Repairs", ship: "Dispatch" };
+  const pick = { lv: "mid", len: 30 };
+  const save = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(g));
+    } catch {
+    }
+  }, load = () => {
+    try {
+      return JSON.parse(localStorage.getItem(KEY));
+    } catch {
+      return null;
+    }
+  };
+  (_c = (_b = (_a = window.claude) == null ? void 0 : _a.hot) == null ? void 0 : _b.snapshot) == null ? void 0 : _c.call(_b, () => ({ g }));
+  $("go").onclick = () => {
+    const seed = $("seed").value.replace(/\D/g, "") || "101", s = S.start(seed, pick.lv);
+    g = { s, days: pick.len, step: "market", off: [], plan: S.auto(s), par: S.par(seed, pick.lv, pick.len).h, hist: [], seen: {}, last: null, sel: null };
+    newDay2();
+    draw2();
+  };
+  $("quit").onclick = () => {
+    save();
+    home2();
+  };
+  const fresh = () => {
+    const s = S.clone(g.s);
+    s.orders.push(...g.off.filter((o) => o.st === "open"));
+    return s;
+  };
+  const STEPS = ["market", "plan", "run", "review"];
+  $("steps").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (b && !b.disabled && b.dataset.s !== g.step) {
+      g.step = b.dataset.s;
+      draw2();
+      scrollTo(0, 0);
+    }
+  };
+  const hint = (k, s) => g.seen[k] ? "" : '<div class="hint"><p>'.concat(s, '</p><button data-h="').concat(k, '">Got it</button></div>');
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-h]");
+    if (b) {
+      g.seen[b.dataset.h] = 1;
+      save();
+      b.parentNode.remove();
+    }
+  });
+  $("market").onclick = (e) => {
+    const b = e.target.closest("[data-a]");
+    if (!b) return;
+    const i = +b.dataset.o, o = g.off[i], a = b.dataset.a;
+    if (a === "yes") {
+      o.was = o.st;
+      o.st = "open";
+    } else if (a === "no") {
+      o.was = o.st;
+      o.st = "no";
+    } else if (a === "undo") o.st = o.was;
+    else {
+      const r = S.negotiate(g.s.seed, o, a, g.s.trust);
+      g.off[i] = r || { ...o, st: "no", walk: 1 };
+    }
+    save();
+    market2();
+  };
+  const seg = (k, o) => '<div class="seg">'.concat(o.map(([v, n]) => '<button data-k="'.concat(k, "\" data-v='").concat(JSON.stringify(v), "' aria-pressed=\"").concat(g.plan[k] === v, '">').concat(n, "</button>")).join(""), "</div>");
+  const rng = (k, n, a, b, st, u = "%") => '<div class="ctl"><label class="l" for="r-'.concat(k, '"><span>').concat(n, '</span><b class="num" id="v-').concat(k, '">').concat(g.plan[k]).concat(u, '</b></label><input type="range" id="r-').concat(k, '" data-k="').concat(k, '" data-u="').concat(u, '" min="').concat(a, '" max="').concat(b, '" step="').concat(st, '" value="').concat(g.plan[k], '"></div>');
+  const ctl = (n, h) => '<div class="ctl"><p class="l" style="margin-bottom:6px"><span>'.concat(n, "</span></p>").concat(h, "</div>"), why = (s) => '<p class="why">'.concat(s, "</p>");
+  const kv = (o) => '<div class="kv num">'.concat(o.map(([a, b]) => '<span class="mut">'.concat(a, "</span><span>").concat(b, "</span>")).join(""), "</div>");
+  const RW = { bf: "", sms: "", hsm: "" };
+  const PANEL = {
+    raw: () => ctl("Buy iron ore (arrives in 2 days)", seg("buyOre", [[0, "None"], [8e3, "8 kt"], [16e3, "16 kt"], [24e3, "24 kt"], [4e4, "40 kt"]])) + ctl("Buy coking coal (arrives in 4 days)", seg("buyCoal", [[0, "None"], [3e3, "3 kt"], [6e3, "6 kt"], [9e3, "9 kt"], [18e3, "18 kt"]])) + ctl("Ore quality", seg("ore", [["lean", "Low grade"], ["std", "Standard"], ["rich", "High grade"]])),
+    bf: () => rng("bf", "Furnace output", 70, 105, 1) + rng("pci", "Coal injection", 100, 200, 5, " kg/t"),
+    sms: () => rng("scrap", "Scrap share", 5, 20, 1) + rng("dq", "Cast drawing grade", 0, 60, 5) + rng("hs", "Cast high strength", 0, 60, 5) + '<p class="sm mut" id="cq"></p>',
+    hsm: () => ctl("Rolling order", seg("hmode", [["orders", "By due date"], ["campaign", "Long campaigns"]])) + rng("hsm", "Mill speed", 50, 100, 5),
+    pltcm: () => rng("pltcm", "Line speed", 40, 100, 5),
+    cal: () => ctl("Continuous annealing line runs", seg("cal", [["mix", "All grades"], ["CQ", "Commercial"], ["DQ", "Drawing"], ["HS", "High strength"]])) + rng("baf", "Batch furnace charge", 0, 100, 10),
+    cgl: () => ctl("Coating", seg("cgl", [["gi", "Galvanised"], ["ga", "Galvannealed"], ["both", "Both"]])),
+    ccl: () => rng("ccl", "Line speed", 0, 100, 10),
+    power: () => rng("captive", "Own power plant", 55, 100, 5) + ctl("Heavy loads", seg("night", [[false, "Run all day"], [true, "Shift to night"]])),
+    maint: () => ctl("Shut one unit for half a day", seg("maint", [["none", "None"], ...Object.entries(S.UNITS)])),
+    ship: () => ctl("Ship first", seg("ship", [["due", "Earliest due"], ["value", "Highest price"]])) + ctl("Trucks, up to 4 kt at ₹1,800 a tonne extra", seg("road", [[false, "Rail only"], [true, "Add trucks"]])) + ctl("Stock no order needs", seg("spot", [[true, "Sell on spot"], [false, "Keep"]]))
+  };
+  const WHY = {
+    raw: "High-grade ore lifts furnace output and saves coke, but costs more. Buy ahead of a price rise you have heard about, but a full yard ties up money.",
+    bf: "The furnace likes steady running. Moving output by more than 5 points in a day upsets it. Coal injection replaces costly coke, but a healthy furnace takes about 165 kg/t before it turns unstable, and a worn one takes less. Above 100% output it wears fast.",
+    sms: "Hot metal cannot wait, so whatever the steel shop can’t take is wasted. Each extra grade mixes in the caster and loses about 1.3%. Cast what orders need, not what is easy.",
+    hsm: "By due date serves every grade, but roll changes cost about 8% of output. Long campaigns run faster with less wear, on the two busiest grades only.",
+    pltcm: "Pickling and cold rolling in one line. Hot rolled coils that customers need within two days are held back for them. Slow down when full hard coils pile up.",
+    cal: "The continuous line takes one day and is the only route for high strength. Running one grade gives 14% more than mixing. Batch furnaces take three days, so charge them early.",
+    cgl: "Changing between galvanised and galvannealed costs about 12% of the day. Running both costs 18%. Colour coating needs galvanised strip.",
+    ccl: "The highest price per tonne, but the slowest line. It needs galvanised coils and paint orders.",
+    power: "When exchange power is cheaper than your own, turn your plant down. When it is dearer, run full and sell the surplus. Night running is cheaper, but costs the hot mill 5%.",
+    maint: "A shutdown takes 45% off that unit today, and resets much of its wear. Pick a day when the unit is not your bottleneck. Waiting too long means a breakdown at a bad time.",
+    ship: "Late orders cost 1.8% of their value every day, and trust. Spot sales clear stock at about 10% below market, and the price drops the more you dump."
+  };
+  let live1 = null;
+  $("chips").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.c) return sel2(b.dataset.c);
+    g.plan = b.dataset.q === "auto" ? S.auto(fresh()) : { ...g.last };
+    save();
+    sheet2();
+    upd2();
+  };
+  $("sheet").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-k][data-v]");
+    if (!b) return;
+    const k = b.dataset.k;
+    g.plan[k] = JSON.parse(b.dataset.v);
+    for (const q of b.parentNode.children) q.setAttribute("aria-pressed", q === b);
+    save();
+    upd2();
+  });
+  $("sheet").addEventListener("input", (e) => {
+    const r = e.target;
+    if (!r.dataset.k) return;
+    const k = r.dataset.k;
+    g.plan[k] = +r.value;
+    if ((k === "dq" || k === "hs") && g.plan.dq + g.plan.hs > 90) {
+      const o = k === "dq" ? "hs" : "dq";
+      g.plan[o] = 90 - g.plan[k];
+      $("r-" + o).value = g.plan[o];
+      $("v-" + o).textContent = g.plan[o] + "%";
+    }
+    $("v-" + k).textContent = g.plan[k] + r.dataset.u;
+    upd2();
+  });
+  $("sheet").addEventListener("change", save);
+  const LIM = ["hsm", "pltcm", "cal", "cgl", "ccl"];
+  const FN = { bf: ["Furnace output", (x) => x + "%"], pci: ["Coal injection", (x) => x + " kg/t"], scrap: ["Scrap share", (x) => x + "%"], ore: ["Ore quality", (x) => ({ lean: "low", std: "standard", rich: "high" })[x]], dq: ["Drawing grade cast", (x) => x + "%"], hs: ["High strength cast", (x) => x + "%"], hsm: ["Hot mill speed", (x) => x + "%"], hmode: ["Rolling order", (x) => x === "orders" ? "by due date" : "long campaigns"], pltcm: ["PLTCM speed", (x) => x + "%"], cal: ["Continuous annealing", (x) => x === "mix" ? "all grades" : S.GN[x].toLowerCase()], baf: ["Batch charge", (x) => x + "%"], cgl: ["Galvanising line", (x) => ({ gi: "galvanised", ga: "galvannealed", both: "both" })[x]], ccl: ["Colour coating speed", (x) => x + "%"], captive: ["Own power", (x) => x + "%"], night: ["Heavy loads", (x) => x ? "at night" : "all day"], maint: ["Maintenance", (x) => x === "none" ? "none" : S.UNITS[x].toLowerCase()], ship: ["Ship first", (x) => x === "due" ? "earliest due" : "highest price"], road: ["Trucks", (x) => x ? "yes" : "no"], spot: ["Spare stock", (x) => x ? "sell on spot" : "keep"] };
+  const WY = { "at full capacity": "ran at full capacity", "your target": "held at the level you set", "all hot metal used": "used all the hot metal", "enough for orders": "had enough for the orders" };
+  const boot = (d) => {
+    if (d && d.g) {
+      g = d.g;
+      if (g.step === "run") g.step = "plan";
+      draw2();
+    } else home2();
+  };
+  ((_e = (_d = window.claude) == null ? void 0 : _d.hot) == null ? void 0 : _e.ready) ? window.claude.hot.ready(boot) : boot((_g = (_f = window.claude) == null ? void 0 : _f.hot) == null ? void 0 : _g.data);
+}
+</script>
+<script>document.getElementById('nojs').style.display='none'</script>
+</body></html>
