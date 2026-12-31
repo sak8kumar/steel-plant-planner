@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Steel plant planner</title>
-<meta name="claude:search" content="A management simulation game about running an integrated steel plant day by day. The player accepts orders, plans the blast furnace, steel shop, hot mill, PLTCM, annealing, galvanising and colour coating lines, runs the day and reviews profit against an optimiser. Illustrated plant map on a light background. Also known as a steel tycoon, production planning or factory simulation game.">
+<meta name="claude:search" content="A management simulation game about running an integrated steel plant day by day. The player accepts orders with a visible process route, booked capacity, ready date and cost sheet, tracks them in an order book, plans the blast furnace, steel shop, hot mill, PLTCM, annealing, galvanising and colour coating lines, runs the day and reviews profit against an optimiser. Illustrated plant map on a light background. Also known as a steel tycoon, production planning or factory simulation game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -25,9 +25,9 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--blue);curso
 #top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:2px solid var(--line)}
 #top .wrap{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding-block:8px}
 #top b{font:700 21px var(--h)}#top dl{display:flex;gap:16px;margin:0;margin-left:auto}#top dt{font-size:13px;line-height:1.1;color:var(--mid)}#top dd{margin:0;font:700 19px/1.15 var(--h)}
-#steps{display:flex;flex-basis:100%;gap:6px;list-style:none;margin:0;padding:0}#steps li{flex:1}#steps button{width:100%;min-height:44px;border:0;background:none;border-bottom:5px solid var(--line);font:600 17px var(--h);color:var(--mid);cursor:pointer}#steps button[aria-current=step]{border-color:var(--hot);color:var(--ink)}#steps button:disabled{cursor:default;opacity:.6}
+#steps{display:flex;flex-basis:100%;gap:6px;list-style:none;margin:0;padding:0}#steps li{flex:1}#steps button{width:100%;min-height:44px;border:0;background:none;border-bottom:5px solid var(--line);font:600 17px var(--h);color:var(--mid);cursor:pointer}#steps button[aria-current=step]{border-color:var(--hot);color:var(--ink)}#steps .bk button{background:var(--fill);border-radius:8px 8px 0 0}#steps button:disabled{cursor:default;opacity:.6}
 #quit{border:0;background:none;min-height:44px;padding:0 4px;color:var(--mid);text-decoration:underline;cursor:pointer}
-@media(max-width:560px){#top .wrap{gap:0 10px;padding-block:4px 0}#top b{font-size:18px}#top dl{gap:11px}#top dd{font-size:16.5px}#kpi div:nth-child(3){display:none}#quit{font-size:15px}}
+@media(max-width:560px){#steps{gap:4px}#steps li{flex:1 1 auto}#steps button{font-size:15.5px;padding:0 3px}#top .wrap{gap:0 10px;padding-block:4px 0}#top b{font-size:18px}#top dl{gap:11px}#top dd{font-size:16.5px}#kpi div:nth-child(3){display:none}#quit{font-size:15px}}
 </style>
 <p id="nojs" style="margin:0;padding:14px 16px;background:#FFE3D3;font-weight:600">If the buttons below do nothing, this viewer is blocking the game. Open the file in a web browser instead.</p>
 <header id="top" hidden><div class="wrap"><b id="tday"></b><button id="quit">Menu</button><dl class="num" id="kpi"></dl><ol id="steps"></ol></div></header>
@@ -50,8 +50,8 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--blue);curso
   <button class="b" id="go">Start the month</button>
  </div></div>
  <div style="background:#fff"><div class="wrap" style="display:block"><div class="how">
-  <div><h3>Market</h3><p class="mut">Orders come with grade, tonnes, price and due date. Accept, bargain or reject.</p></div>
-  <div><h3>Plan</h3><p class="mut">Tap any unit on the plant map to set it. The forecast updates as you go.</p></div>
+  <div><h3>Orders</h3><p class="mut">Each offer shows the lines it needs, the hours it takes, when it would be ready, and what it earns. Accept, bargain or reject.</p></div>
+  <div><h3>Plan</h3><p class="mut">Tap a unit on the plant map to set it, and see which orders need it today. The order book tracks every promise.</p></div>
   <div><h3>Run</h3><p class="mut">Watch the day. When something breaks, choose a quick fix or a proper repair.</p></div>
   <div><h3>Review</h3><p class="mut">See what limited you, and what a sharper plan would have earned.</p></div>
  </div><p class="sm mut" style="padding-bottom:28px">The plant, buyers, prices and events are invented. Process values are typical industry figures, simplified for play.</p></div></div>
@@ -65,9 +65,18 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--blue);curso
 .bar{display:grid;grid-template-columns:7.4em 1fr 5.4em;gap:10px;align-items:center;min-height:34px}.bar i{display:block;height:14px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}.bar i u{position:absolute;left:0;top:0;bottom:0;background:var(--blue);border-radius:4px}.bar i u.h{background:var(--hot)}.bar i u.z{background:#9DB4C5}.bar span:last-child{text-align:right;font-weight:600}
 .px{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px}.px span:nth-child(3n+2),.px span:nth-child(3n){text-align:right;font-weight:600}
 details{border-top:2px solid var(--line);margin-top:14px}summary{min-height:48px;display:flex;align-items:center;font:700 19px var(--h);cursor:pointer}
-.oo{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:7px 0;border-top:1px solid var(--line)}
+.pill{flex:none;border-radius:20px;padding:4px 11px;font-weight:600;font-size:14.5px;line-height:1.3;white-space:nowrap}.pill.good{background:#DDF3E8;color:#0A5F41}.pill.warn{background:#FFE3D3;color:#A33A0B}.pill.bad{background:#C2301F;color:#fff}
+.of.off{opacity:.75}.of .t{flex-wrap:wrap}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;margin:0}.facts dt{font-size:14px;color:var(--mid);line-height:1.25}.facts dd{margin:0;font:700 21px/1.15 var(--h)}.facts small,.ord small{display:block;font:500 13.5px/1.3 Barlow,Arial,sans-serif}
+.gantt{background:var(--fill);border-radius:10px;padding:10px 12px}.rt>span{white-space:nowrap}.rt{display:grid;grid-template-columns:7em minmax(0,1fr) 5.2em;gap:10px;align-items:center;min-height:27px;font-size:14.5px}.rt>span:last-child{text-align:right;font-weight:600}.rt i{display:flex;position:relative;height:21px;font-style:normal}.rt em{flex:1;position:relative;background:#fff;border-right:1px solid var(--line);overflow:hidden;font-style:normal}.rt em b,.rt em u{position:absolute;left:0;right:0}.rt em b{bottom:0;background:#B9C9D5}.rt em u{background:var(--blue)}.rt s{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-2px;background:var(--hot)}.rt.ax{min-height:18px;color:var(--mid)}.rt.ax i{height:16px}.rt.ax em{background:none;border:0;text-align:center;font-size:13px;line-height:16px;overflow:visible}.rt.ax>span:last-child{font-weight:500}
+.key{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:8px 0;color:var(--mid)}.key i{width:14px;height:14px;border-radius:3px;margin-left:8px}.key i:first-child{margin-left:0}.k1{background:var(--blue)}.k2{background:#B9C9D5}.key .k3{background:var(--hot);width:4px}
+.board .rw{display:grid;grid-template-columns:6.6em repeat(10,minmax(0,1fr));gap:3px;margin-bottom:3px;align-items:center;font-size:14.5px}.board b{height:30px;display:grid;place-items:center;border-radius:4px;background:var(--fill);font:600 14px var(--h)}.board b.some{background:#D3DEFF}.board b.busy{background:#7D9BFF}.board b.full{background:var(--hot);color:#fff}.board .hd b{background:none;height:20px;color:var(--mid)}
+.ord{margin:0;border-top:2px solid var(--line)}.ord summary{display:grid;grid-template-columns:minmax(0,1.6fr) 1fr .7fr .8fr auto;gap:6px 12px;align-items:center;padding:11px 0;font:500 16px/1.25 Barlow,Arial,sans-serif;list-style:none}.ord summary::-webkit-details-marker{display:none}.ord summary:hover{background:var(--fill)}.prog{grid-column:1/-1;display:flex;height:9px;border-radius:5px;overflow:hidden;background:var(--line)}.od{display:grid;gap:10px;padding:2px 0 16px}.od .b{justify-self:start}
+@media(max-width:560px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.rt{grid-template-columns:6.9em minmax(0,1fr) 5em;gap:5px;font-size:13.5px}.gantt{padding:9px 8px}.ord summary{grid-template-columns:minmax(0,1fr) auto auto}.ord .o1{grid-column:1/3}.ord .pill{grid-row:1;grid-column:3}.board .rw{grid-template-columns:5.4em repeat(10,minmax(0,1fr));gap:2px;font-size:13px}.board b{font-size:13px}}
+.oo>:nth-child(even){text-align:right}.oo{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:7px 0;border-top:1px solid var(--line)}
 </style>
 <main id="market" class="scr wrap" hidden></main>
+<main id="book" class="scr wrap" hidden></main>
 
 <style>
 #mapbox svg{display:block;width:100%;height:auto;max-width:640px;margin:auto;border-radius:16px;user-select:none}@media(min-width:900px){#mapbox svg{max-width:clamp(440px,calc((100vh - 250px)*.707),640px)}}
@@ -89,6 +98,7 @@ details{border-top:2px solid var(--line);margin-top:14px}summary{min-height:48px
 <style>
 #clock{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:10px}#clock b{font:700 34px/1 var(--h)}#clock .sp{margin-left:auto;display:flex;gap:8px}
 #dlg{position:fixed;z-index:40;left:0;right:0;top:0;bottom:0;background:rgba(5,28,44,.4);display:flex;align-items:center;justify-content:center;padding:16px}.dbox{background:#fff;border-radius:18px;padding:20px;max-width:440px;width:100%}#dlg .ch{display:grid;gap:10px;margin-top:14px}#dlg .ch button{text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;cursor:pointer;line-height:1.35}#dlg .ch button:hover{border-color:var(--blue)}#dlg .ch b{display:block;font:700 19px var(--h)}
+.dbox.wide{max-width:600px;max-height:calc(100vh - 32px);overflow:auto}.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}.dbox table{width:100%;border-collapse:collapse;margin:10px 0}.dbox th{text-align:left;font-weight:500;padding:6px 10px 6px 0;border-top:1px solid var(--line);line-height:1.3}.dbox th small{display:block;font-weight:500;color:var(--mid);font-size:14px}.dbox td{text-align:right;font-weight:600;white-space:nowrap;border-top:1px solid var(--line);vertical-align:top;padding-top:6px}.dbox .tot th,.dbox .tot td{font-weight:700;border-top:2px solid var(--ink);font-size:17px}
 .big{font-size:clamp(32px,6vw,46px)}.tip{border-top:2px solid var(--line);padding:12px 0}.tip .t{display:flex;justify-content:space-between;gap:12px;font-weight:600}.band{background:var(--fill);border-radius:16px;padding:18px;margin-block:20px}
 .bar.m{grid-template-columns:8.6em 1fr 5.4em}
 #chart{width:100%;height:220px;display:block}
@@ -275,6 +285,7 @@ details{border-top:2px solid var(--line);margin-top:14px}summary{min-height:48px
     const s = clone(s0), m = market(s.seed, s.level, s.day), c = {}, why = {}, r = { day: s.day, out: {}, in: {}, cap: {}, why, ship: [], late: [], lost: [], cost: {} };
     const brk = mode === "real" ? breakdowns(s0, p) : [];
     r.brk = brk;
+    const D = (k) => p.maint === k || brk.some((b) => b.k === k);
     for (const k in UNITS) {
       let f = 1;
       if (p.maint === k) {
@@ -316,7 +327,7 @@ details{border-top:2px solid var(--line);margin-top:14px}summary{min-height:48px
     const ox = { lean: [0.955, 14, 0.88, 0.02], std: [1, 0, 1, 0], rich: [1.05, -16, 1.09, -0.01] }[p.ore], jump = Math.abs(p.bf - s.bfPrev);
     const unst = 6e-3 * Math.max(0, jump - 5) + 0.09 * Math.pow(Math.max(0, p.pci - 172 + 70 * (1 - s0.health.bf)) / 40, 2) + ox[3] + 9e-3 * Math.max(0, p.bf - 100);
     let hm = CAP.bf * p.bf / 100 * ox[0] * (1 - Math.max(0, unst)) * c.bf, cr = (520 - 0.86 * p.pci + ox[1] + 260 * Math.max(0, unst)) / 1e3, coalT = cr * 1.35 + p.pci / 1e3 * 0.76;
-    why.bf = c.bf < 0.99 ? p.maint === "bf" ? "shut for maintenance" : "breakdown" : unst > 0.02 ? "unstable furnace" : "your target";
+    why.bf = D("bf") ? p.maint === "bf" ? "shut for maintenance" : "breakdown" : unst > 0.02 ? "unstable furnace" : "your target";
     if (hm * 1.6 > s.ore) {
       hm = s.ore / 1.6;
       why.bf = "ore ran out";
@@ -341,7 +352,7 @@ details{border-top:2px solid var(--line);margin-top:14px}summary{min-height:48px
     if (slab > sc) {
       pig = (slab - sc) / yl * (1 - p.scrap / 100);
       slab = sc;
-      why.sms = c.sms < 0.99 ? p.maint === "sms" ? "shut for maintenance" : "breakdown" : "at full capacity";
+      why.sms = D("sms") ? p.maint === "sms" ? "shut for maintenance" : "breakdown" : "at full capacity";
     }
     const scrapT = slab / yl * p.scrap / 100;
     const cast = {};
@@ -381,7 +392,7 @@ details{border-top:2px solid var(--line);margin-top:14px}summary{min-height:48px
     r.out.hsm = sum(hr);
     r.cap.hsm = CAP.hsm;
     r.hrBy = hr;
-    why.hsm = c.hsm < 0.99 && hl < 50 ? p.maint === "hsm" ? "shut for maintenance" : "breakdown" : hl < 50 ? p.hsm < 100 ? "your target" : "at full capacity" : sum(hav) < hcap * 0.97 ? "waiting for slabs" : "enough for orders";
+    why.hsm = D("hsm") && hl < 50 ? p.maint === "hsm" ? "shut for maintenance" : "breakdown" : hl < 50 ? p.hsm < 100 ? "your target" : "at full capacity" : sum(hav) < hcap * 0.97 ? "waiting for slabs" : "enough for orders";
     const keep = { CQ: 0, DQ: 0, HS: 0 };
     for (const o of s.orders) if (PROD[o.k].at === "hr" && o.due <= s.day + 2) keep[PROD[o.k].g] += o.left;
     const pav = half(s.hr, hr);
@@ -397,7 +408,7 @@ details{border-top:2px solid var(--line);margin-top:14px}summary{min-height:48px
     r.out.pltcm = sum(fh);
     r.cap.pltcm = CAP.pltcm;
     r.fhBy = fh;
-    why.pltcm = c.pltcm < 0.99 && pl < 50 ? p.maint === "pltcm" ? "shut for maintenance" : "breakdown" : pl < 50 ? p.pltcm < 100 ? "your target" : "at full capacity" : sum(pav) < pcap * 0.9 ? "waiting for hot rolled coils" : "enough for orders";
+    why.pltcm = D("pltcm") && pl < 50 ? p.maint === "pltcm" ? "shut for maintenance" : "breakdown" : pl < 50 ? p.pltcm < 100 ? "your target" : "at full capacity" : sum(pav) < pcap * 0.9 ? "waiting for hot rolled coils" : "enough for orders";
     const fav = half(s.fh, fh), cw = { CQ: N.cr.CQ + 120, DQ: N.cr.DQ + 120, HS: N.cr.HS + 120 }, gw = { CQ: N.gi, DQ: N.ga };
     const ccap = CAP.cal * c.cal * (p.cal === "mix" ? 0.86 : 1), cav = {};
     for (const g of G) cav[g] = p.cal === "mix" || p.cal === g ? fav[g] * (gw[g] && g !== "HS" ? cl(cw[g] / (cw[g] + gw[g]), 0.25, 1) : 1) : 0;
@@ -425,8 +436,8 @@ details{border-top:2px solid var(--line);margin-top:14px}summary{min-height:48px
     r.cap.cgl = CAP.cgl;
     r.giBy = gu;
     r.crBy = cu;
-    why.cal = c.cal < 0.99 && cll < 50 ? p.maint === "cal" ? "shut for maintenance" : "breakdown" : cll < 50 ? "at full capacity" : sum(cav) < ccap * 0.9 ? "waiting for full hard coils" : "enough for orders";
-    why.cgl = c.cgl < 0.99 && gl < 50 ? p.maint === "cgl" ? "shut for maintenance" : "breakdown" : gl < 50 ? "at full capacity" : sum(gav) < gcap * 0.9 ? "waiting for full hard coils" : "enough for orders";
+    why.cal = D("cal") && cll < 50 ? p.maint === "cal" ? "shut for maintenance" : "breakdown" : cll < 50 ? "at full capacity" : sum(cav) < ccap * 0.9 ? "waiting for full hard coils" : "enough for orders";
+    why.cgl = D("cgl") && gl < 50 ? p.maint === "cgl" ? "shut for maintenance" : "breakdown" : gl < 50 ? "at full capacity" : sum(gav) < gcap * 0.9 ? "waiting for full hard coils" : "enough for orders";
     const giOrd = N.ord.GI, pcapc = CAP.ccl * p.ccl / 100, cin = Math.min(pcapc, Math.max(0, s.fin.GI * 0.8), N.pp / 0.98 + 100);
     s.fin.GI -= cin;
     s.fin.PP += cin * 0.98;
@@ -449,10 +460,10 @@ details{border-top:2px solid var(--line);margin-top:14px}summary{min-height:48px
       take(o.k, t);
       o.left -= t;
       rev += t * o.price;
-      r.ship.push({ id: o.id, k: o.k, t, who: o.who, done: o.left < 1 });
+      r.ship.push({ id: o.id, k: o.k, t, who: o.who, done: o.left < 20 });
     }
     for (const o of s.orders) {
-      if (o.left < 1) {
+      if (o.left < 20) {
         s.done++;
         if (o.due >= s.day) {
           s.ontime++;
@@ -472,7 +483,7 @@ details{border-top:2px solid var(--line);margin-top:14px}summary{min-height:48px
         }
       }
     }
-    s.orders = s.orders.filter((o) => o.left >= 1 && !o.dead);
+    s.orders = s.orders.filter((o) => o.left >= 20 && !o.dead);
     s.trust = cl(s.trust, 5, 100);
     let spotT = 0, spotR = 0;
     if (p.spot) {
@@ -647,7 +658,147 @@ details{border-top:2px solid var(--line);margin-top:14px}summary{min-height:48px
     }
     return { h, s };
   }
-  const API = { G, GN, PROD, PK, CAP, UNITS, COST, LV, YARD, DIM, hash, market, offers, negotiate, start, needs, failP, breakdowns, run, auto, autoMarket, value, optimise, par, sum, cl, clone, events };
+  const LINES = { sms: "Steel shop", hsm: "Hot mill", pltcm: "PLTCM", ann: "Annealing", cgl: "Galvanising", ccl: "Colour coating", ship: "Dispatch" };
+  const LCAP = { sms: 9700, hsm: 9900, pltcm: 5700, ann: 3300, cgl: 2150, ccl: 880, ship: 10500 };
+  const ROUTE = (k) => ({ hr: ["sms", "hsm", "ship"], cr: ["sms", "hsm", "pltcm", "ann", "ship"], gz: ["sms", "hsm", "pltcm", "cgl", "ship"], pp: ["sms", "hsm", "pltcm", "cgl", "ccl", "ship"] })[k.startsWith("HR") ? "hr" : k.startsWith("CR") ? "cr" : k === "PP" ? "pp" : "gz"];
+  const YLD = { ship: 1, ccl: 0.98, cgl: 1, ann: 0.985, pltcm: 0.96, hsm: 0.97, sms: 1 };
+  function tonnes(k, q) {
+    const o = {}, R = ROUTE(k);
+    let x = q;
+    for (let i = R.length - 1; i >= 0; i--) {
+      o[R[i]] = x;
+      x /= YLD[R[i]];
+    }
+    return o;
+  }
+  const HOR = 26;
+  function schedule(s, list) {
+    const cap = {}, load = {}, m0 = market(s.seed, s.level, s.day), rail = (d) => {
+      let f = 1;
+      for (const e of m0.on.concat(m0.soon)) if (e.f.rail && d >= e.day && d <= e.end) f = e.f.rail;
+      return f;
+    };
+    for (const L in LINES) {
+      cap[L] = Array.from({ length: HOR }, (_, i) => LCAP[L] * (L === "ship" ? rail(s.day + i) : 1));
+      load[L] = Array(HOR).fill(0);
+    }
+    const P = { fin: { ...s.fin }, fh: { ...s.fh }, hr: { ...s.hr }, slab: { ...s.slab }, baf: s.baf.map((b) => ({ ...b })) }, out = {};
+    const orders = (list || s.orders).slice().sort((a, b) => a.due - b.due || b.price - a.price);
+    for (const o of orders) {
+      const R = ROUTE(o.k), g = PROD[o.k].g, take = (p, k, t) => {
+        const x = Math.min(Math.max(0, p[k]), t);
+        p[k] -= x;
+        return x;
+      };
+      const arr = {}, work = {}, at = {};
+      for (const L of R) arr[L] = Array(HOR + 4).fill(0);
+      let need = o.left;
+      for (let i = R.length - 1; i >= 0; i--) {
+        const L = R[i];
+        if (L !== "sms") {
+          const src = L === "ship" ? PROD[o.k].at === "hr" ? [P.hr, g] : [P.fin, o.k] : L === "ccl" ? [P.fin, "GI"] : L === "cgl" || L === "ann" ? [P.fh, g] : L === "pltcm" ? [P.hr, g] : [P.slab, g];
+          const x = take(src[0], src[1], need);
+          arr[L][0] += x;
+          need -= x;
+          at[L] = x;
+          if (L === "ship" && R.includes("ann") && P.baf[0][g] !== void 0) P.baf.forEach((b, d) => {
+            const y = take(b, g, need / 0.985) * 0.985;
+            arr[L][d] += y;
+            need -= y;
+            at.baf = (at.baf || 0) + y;
+          });
+        }
+        work[R[i - 1]] = need;
+        if (i) need /= YLD[R[i - 1]];
+      }
+      const slot = {};
+      arr.sms[0] = 1e9;
+      R.forEach((L, i) => {
+        let left = L === "ship" ? o.left : work[L] || 0, q = 0;
+        const y = YLD[L], N = R[i + 1];
+        if (left < 1) {
+          return;
+        }
+        for (let d = 0; d < HOR && left >= 1; d++) {
+          q += arr[L][d] * y;
+          const x = Math.min(q, left, Math.max(0, cap[L][d] - load[L][d]));
+          if (x <= 0) continue;
+          q -= x;
+          left -= x;
+          load[L][d] += x;
+          (slot[L] = slot[L] || []).push([d, x]);
+          if (N) {
+            if (L === "ann") {
+              arr[N][d] += 0.35 * x;
+              arr[N][d + 1] += 0.4 * x;
+              arr[N][Math.min(HOR + 3, d + 3)] += 0.25 * x;
+            } else {
+              arr[N][d] += 0.5 * x;
+              arr[N][d + 1] += 0.5 * x;
+            }
+          }
+        }
+        if (left >= 1) slot[L] = (slot[L] || []).concat([[HOR - 1, left]]);
+      });
+      const sh = slot.ship || [[0, 0]];
+      delete work[void 0];
+      out[o.id] = { eta: s.day + sh[sh.length - 1][0], slot, work, at, route: R };
+    }
+    return { o: out, load, cap };
+  }
+  function assess(s, o, base) {
+    const A = base || schedule(s), x = { ...o, left: o.left || o.q }, S2 = schedule(s, s.orders.concat([x])), r = S2.o[o.id], hurt = s.orders.filter((q) => S2.o[q.id].eta > q.due && A.o[q.id].eta <= q.due);
+    const span = Math.max(1, Math.min(HOR, o.due - s.day + 1));
+    let tight = null, tf = -1;
+    for (const L of r.route) {
+      if (L === "ship" || !(r.work[L] > 1)) continue;
+      const f = S2.load[L].slice(0, span).reduce((a, b) => a + b, 0) / S2.cap[L].slice(0, span).reduce((a, b) => a + b, 0);
+      if (f > tf) {
+        tf = f;
+        tight = L;
+      }
+    }
+    const c = unitCost(o.k, market(s.seed, s.level, s.day)), late = Math.max(0, r.eta - o.due), pen = late * o.price * 0.018, contrib = (o.price - c.vari - pen) * x.left, hrs = tight ? r.work[tight] / LCAP[tight] * 24 : 0;
+    return { ...r, load: S2.load, cap: S2.cap, hurt, tight, tightF: tf, late, cost: c, pen, contrib, profit: (o.price - c.vari - c.fixed - pen) * x.left, perHour: hrs > 0 ? contrib / hrs : 0 };
+  }
+  function unitCost(k, m) {
+    const t = tonnes(k, 1), slab = t.sms, scr = 0.12, yl = 0.905, metal = slab / yl, hm = metal * (1 - scr), coke = (520 - 0.86 * 150) / 1e3, cf = m.coal / COST.coal, g = PROD[k].g, L = [], pw = 4.6, add = (n, h, v) => {
+      L.push([n, h, v]);
+    }, f = (x, d = 2) => x.toFixed(d), r = (x) => "₹" + Math.round(x).toLocaleString("en-IN");
+    add("Iron ore", "".concat(f(hm * 1.6), " t × ").concat(r(m.ore)), hm * 1.6 * m.ore);
+    add("Coking coal", "".concat(f(hm * coke * 1.35), " t × ").concat(r(m.coal)), hm * coke * 1.35 * m.coal);
+    add("Injection coal", "".concat(f(hm * 0.15), " t × ").concat(r(COST.pciCoal * cf)), hm * 0.15 * COST.pciCoal * cf);
+    add("Scrap", "".concat(f(metal * scr), " t × ").concat(r(m.scrap)), metal * scr * m.scrap);
+    if (g !== "CQ") add("Alloys for " + GN[g].toLowerCase() + " grade", "".concat(f(slab), " t × ").concat(r(g === "HS" ? 2400 : 1e3)), slab * (g === "HS" ? 2400 : 1e3));
+    add("Iron and steel making", "".concat(f(hm), " t × ").concat(r(COST.hm), " + ").concat(f(slab), " t × ").concat(r(COST.sms)), hm * COST.hm + slab * COST.sms);
+    add("Hot rolling", "".concat(f(slab), " t × ").concat(r(COST.hsm)), slab * COST.hsm);
+    let kwh = hm * KWH.bf + slab * (KWH.sms + KWH.hsm);
+    if (t.pltcm) {
+      const x = t.pltcm / YLD.pltcm;
+      add("Pickling and cold rolling (PLTCM)", "".concat(f(x), " t × ").concat(r(COST.pltcm)), x * COST.pltcm);
+      kwh += x * KWH.pltcm;
+    }
+    if (t.ann) {
+      const x = t.ann / YLD.ann;
+      add("Annealing", "".concat(f(x), " t × ").concat(r(COST.cal)), x * COST.cal);
+      kwh += x * KWH.cal;
+    }
+    if (t.cgl) {
+      add("Zinc", "".concat(f(t.cgl), " t × ").concat(r(3500)), t.cgl * 3500);
+      add("Galvanising line", "".concat(f(t.cgl), " t × ").concat(r(COST.cgl - 3500)), t.cgl * (COST.cgl - 3500));
+      kwh += t.cgl * KWH.cgl;
+    }
+    if (t.ccl) {
+      const x = t.ccl / YLD.ccl;
+      add("Paint", "".concat(f(x), " t × ").concat(r(6500)), x * 6500);
+      add("Colour coating line", "".concat(f(x), " t × ").concat(r(COST.ccl - 6500)), x * (COST.ccl - 6500));
+      kwh += x * KWH.ccl;
+    }
+    add("Power", "".concat(Math.round(kwh), " units × ₹").concat(pw.toFixed(1)), kwh * pw);
+    const vari = L.reduce((a, x) => a + x[2], 0), fixed = (COST.fixed + KWH.base * pw) / 9500;
+    return { lines: L, vari, fixed, mat: { ore: hm * 1.6, coal: hm * (coke * 1.35 + 0.15), scrap: metal * scr, zinc: t.cgl ? t.cgl * 0.035 : 0, paint: t.ccl ? t.ccl * 0.022 : 0 } };
+  }
+  const API = { LINES, LCAP, ROUTE, tonnes, schedule, assess, unitCost, HOR, G, GN, PROD, PK, CAP, UNITS, COST, LV, YARD, DIM, hash, market, offers, negotiate, start, needs, failP, breakdowns, run, auto, autoMarket, value, optimise, par, sum, cl, clone, events };
   if (typeof module !== "undefined") module.exports = API;
   else root.SIM = API;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -732,10 +883,11 @@ var _a, _b, _c, _d, _e, _f, _g;
     if (g.last && g.s.level !== "easy") g.plan = { ...g.last, maint: "none", buyOre: 0, buyCoal: 0, bf: g.last.bf };
     else g.plan = a;
     g.step = "market";
+    g.view = "";
     g.sel = null;
     save();
   }, show2 = function(id) {
-    for (const k of ["home", "market", "plan", "review"]) $(k).hidden = k !== id;
+    for (const k of ["home", "market", "book", "plan", "review"]) $(k).hidden = k !== id;
   }, draw2 = function() {
     if (!g) return home2();
     cancelAnimationFrame(raf);
@@ -745,31 +897,118 @@ var _a, _b, _c, _d, _e, _f, _g;
     const day = g.step === "review" || g.step === "end" ? g.s.day - 1 : g.s.day, pr = g.s.profit, p = g.par[Math.max(0, g.hist.length - 1)] || 0;
     $("tday").textContent = "Day ".concat(day, " of ").concat(g.days);
     $("kpi").innerHTML = '<div><dt>Profit</dt><dd class="'.concat(pr < 0 ? "dn" : "", '">').concat(cr(pr), "</dd></div><div><dt>Trust</dt><dd>").concat(Math.round(g.s.trust), "</dd></div><div><dt>On time</dt><dd>").concat(g.s.done + g.s.lost ? pc(100 * g.s.ontime / (g.s.done + g.s.lost)) : "–", "</dd></div>");
-    $("steps").innerHTML = STEPS.map((k, i) => '<li><button data-s="'.concat(k, '" ').concat(k === g.step || g.step === "end" && k === "review" ? 'aria-current="step"' : "", " ").concat(["market", "plan"].includes(k) && ["market", "plan"].includes(g.step) ? "" : "disabled", ">").concat(["Market", "Plan", "Run", "Review"][i], "</button></li>")).join("");
+    $("steps").innerHTML = [...STEPS, "book"].map((k, i) => "<li".concat(k === "book" ? ' class="bk"' : "", '><button data-s="').concat(k, '" ').concat((g.view === "book" ? k === "book" : k === g.step || g.step === "end" && k === "review") ? 'aria-current="step"' : "", " ").concat(k === "book" || k === g.step || ["market", "plan"].includes(k) && ["market", "plan"].includes(g.step) ? "" : "disabled", ">").concat(["Orders", "Plan", "Run", "Review", "Order book"][i], "</button></li>")).join("");
+    if (g.view === "book") return book2();
     ({ market: market2, plan: plan2, run: () => {
       g.step = "plan";
       draw2();
     }, review: review2, end: finish2 })[g.step]();
-  }, loadDays2 = function(s) {
-    const N = S.needs(s);
-    return [["Hot mill", S.sum(N.hr) / S.CAP.hsm / 0.93], ["PLTCM", S.sum(N.fh) / S.CAP.pltcm], ["Annealing", S.sum(N.cr) / (S.CAP.cal + S.CAP.baf * 0.7)], ["Galvanising", (N.gi + N.ga) / S.CAP.cgl], ["Colour coating", N.pp / S.CAP.ccl]];
+  }, route2 = function(o, a, s, q0) {
+    const n = Math.min(S.HOR, Math.max(o.due - s.day, a.eta - s.day, 5) + 2), W = 100 / n, sum = S.sum;
+    const rows = a.route.map((L) => {
+      const sl = a.slot[L] || [], t2 = sum(sl.map((x) => x[1])), at = a.at[L] || 0;
+      return '<div class="rt"><span>'.concat(S.LINES[L], "</span><i>").concat(Array.from({ length: n }, (_, d) => {
+        const me = sum(sl.filter((x) => x[0] === d).map((x) => x[1])), all = a.load[L][d], c = a.cap[L][d] || 1, ot = Math.max(0, all - me);
+        return '<em title="Day '.concat(s.day + d, ": ").concat(T(all), " booked of ").concat(T(c), '"><b style="height:').concat(Math.min(100, ot / c * 100), '%"></b><u style="height:').concat(Math.min(100, me / c * 100), "%;bottom:").concat(Math.min(100, ot / c * 100), '%"></u></em>');
+      }).join(""), '<s style="left:').concat(Math.min(100, (o.due - s.day + 1) * W), '%"></s></i><span class="num">').concat(t2 < 1 ? "from stock" : L === "ship" ? T(t2) : hrs(t2 / S.LCAP[L] * 24), "</span></div>");
+    }).join("");
+    return '<div class="gantt">'.concat(rows, '<div class="rt ax"><span></span><i>').concat(Array.from({ length: n }, (_, d) => "<em>".concat(n > 10 && d % 2 ? "" : s.day + d, "</em>")).join(""), "</i><span>hours</span></div></div>");
+  }, verdict2 = function(o, a, s) {
+    const spare = o.due - a.eta;
+    if (a.late) return ["bad", "Will be " + days(a.late) + " late", a.profit > 0 ? "Ask for more days before you accept." : "It loses money after penalties."];
+    if (a.hurt.length) return ["warn", "Makes " + a.hurt.length + " other order" + (a.hurt.length > 1 ? "s" : "") + " late", "It takes hours that earlier promises need."];
+    if (a.profit < 0) return ["warn", "Below full cost", "It covers its own costs but not its share of fixed costs. Take it only if lines would stand idle."];
+    if (spare < 2) return ["warn", "Tight, " + (spare ? days(spare) + " spare" : "no spare days"), "One breakdown could make it late."];
+    return ["good", "Fits, " + days(spare) + " spare", "Ready on day " + a.eta + ", due on day " + o.due + "."];
+  }, costBox2 = function(o, a, s) {
+    const c = a.cost, q = o.left || o.q, d = $("dlg"), pr = o.price - c.vari - c.fixed - a.pen, row = (n, h, v, k = "") => '<tr class="'.concat(k, '"><th scope="row">').concat(n).concat(h ? "<small>".concat(h, "</small>") : "", '</th><td class="num">').concat(v < 0 ? "−" : "").concat(rs(Math.abs(v)), "</td></tr>");
+    d.innerHTML = '<div class="dbox wide" role="dialog" aria-modal="true" aria-label="Cost and margin"><div class="dh"><h2>Cost and margin</h2><button class="nx" data-close>Close</button></div><p class="mut">'.concat(E(S.PROD[o.k].n), ", ").concat(T(q), " for ").concat(E(o.who.toLowerCase()), ". Rupees for one tonne, at today’s prices.</p>\n  <table><tbody>").concat(row("Selling price", "", o.price, "tot")).concat(c.lines.map((x) => row(x[0], x[1], -x[2])).join("")).concat(row("Contribution", "Price less everything this tonne uses. This is what the order adds to the plant.", o.price - c.vari, "tot")).concat(row("Share of fixed costs", "People, upkeep and interest, about ₹12.9 cr a day ÷ 9,500 t", -c.fixed)).concat(a.pen ? row("Late penalty", days(a.late) + " × 1.8% of price", -a.pen) : "").concat(row("Expected profit", pc(100 * pr / o.price) + " of the price", pr, "tot"), '</tbody></table>\n  <div class="kv num" style="font-size:17px"><span class="mut">Whole order, contribution</span><span>').concat(lk(a.contrib), '</span><span class="mut">Whole order, profit</span><span>').concat(lk(a.profit), "</span>").concat(a.perHour ? '<span class="mut">Contribution per hour of '.concat(S.LINES[a.tight].toLowerCase(), "</span><span>").concat(lk(a.perHour), "</span>") : "", '</div>\n  <p class="why">').concat(a.perHour ? "".concat(S.LINES[a.tight], " is the most booked line on this route. When lines are full, compare orders by contribution per hour on the busy line, not by price.") : "This order can ship from stock, so it uses no line time.", " Fixed costs are paid whether or not you take the order.</p></div>");
+    d.hidden = false;
+    d.querySelector("[data-close]").focus();
+    const shut = (e) => {
+      if (e.target === d || e.target.closest("[data-close]")) {
+        d.hidden = true;
+        d.onclick = null;
+      }
+    };
+    d.onclick = shut;
+  }, board2 = function(s, sc) {
+    const n = 10;
+    return '<div class="board" role="img" aria-label="Share of each line already booked, by day"><div class="rw hd"><span>Line</span>'.concat(Array.from({ length: n }, (_, d) => "<b>".concat(s.day + d, "</b>")).join(""), "</div>").concat(Object.keys(S.LINES).map((L) => '<div class="rw"><span>'.concat(S.LINES[L], "</span>").concat(Array.from({ length: n }, (_, d) => {
+      const f = sc.load[L][d] / (sc.cap[L][d] || 1);
+      return '<b title="'.concat(S.LINES[L], ", day ").concat(s.day + d, ": ").concat(T(sc.load[L][d]), " booked of ").concat(T(sc.cap[L][d]), '" class="').concat(f > 0.97 ? "full" : f > 0.7 ? "busy" : f > 0.02 ? "some" : "", '">').concat(f > 0.02 ? Math.min(100, Math.round(f * 100)) : "", "</b>");
+    }).join(""), "</div>")).join(""), '</div><p class="sm mut" style="margin-top:6px">Percent of each day already booked. Orange is full. Past the booked days the plant has room for new orders.</p>');
   }, market2 = function() {
     show2("market");
-    const s = fresh(), m = S.market(s.seed, s.level, s.day), y = S.market(s.seed, s.level, s.day - 1), L = loadDays2(s), open = s.orders.slice().sort((a, b) => a.due - b.due);
-    const nw = g.off.filter((o) => o.st !== "no" && o.st !== "open"), st = (k) => S.PROD[k].at === "hr" ? s.hr[S.PROD[k].g] : s.fin[k];
-    $("market").innerHTML = hint("m", "Every accepted order must ship by its due date, or you pay a penalty and lose trust. Watch the order load: a line booked for more days than the due date allows will make you late.") + '<div class="news">'.concat(m.on.map((e) => '<p class="on"><b>'.concat(E(e.t), ".</b> ").concat(E(e.s), ". Ends after day ").concat(e.end, ".</p>")).join("")).concat(m.soon.map((e) => "<p><b>Heard today: ".concat(E(e.t.toLowerCase()), ".</b> ").concat(E(e.s), ", from day ").concat(e.day, ".</p>")).join(""), '</div>\n  <div class="two"><section><h2>').concat(nw.length ? nw.length + (nw.length > 1 ? " new orders" : " new order") : g.off.length ? "All orders answered" : "No new orders today", '</h2><div style="margin-top:12px">').concat(g.off.map((o, i) => {
-      const P = S.PROD[o.k], d = 100 * (o.price / m.p[o.k] - 1);
-      return '<div class="of"><div class="t"><h3>'.concat(E(P.n), '</h3><b class="num">').concat(T(o.q), "</b></div><p>").concat(E(o.who), ". Due day ").concat(o.due, ", in ").concat(o.due - s.day, ' days.</p><p class="num"><b>').concat(rs(o.price), '</b> a tonne, <span class="').concat(d >= 0 ? "up" : "dn", '">').concat(Math.abs(d) < 0.5 ? "at market price" : Math.abs(d).toFixed(1) + "% " + (d > 0 ? "above" : "below") + " market", '</span></p>\n   <div class="a">').concat(o.st === "open" ? '<b class="up" style="align-self:center">Accepted</b><button class="b g s" data-o="'.concat(i, '" data-a="undo">Undo</button>') : o.st === "no" ? '<span class="mut" style="align-self:center">'.concat(o.walk ? "The buyer went elsewhere" : "Rejected", "</span>").concat(o.walk ? "" : '<button class="b g s" data-o="'.concat(i, '" data-a="undo">Undo</button>')) : '<button class="b s" data-o="'.concat(i, '" data-a="yes">Accept</button>').concat(o.st === "new" ? '<button class="b g s" data-o="'.concat(i, '" data-a="price">Ask 3% more</button><button class="b g s" data-o="').concat(i, '" data-a="time">Ask 3 more days</button>') : '<span class="'.concat(o.st === "better" ? "up" : "mut", '" style="align-self:center">').concat(o.st === "better" ? "They agreed" : "They won’t move", "</span>"), '<button class="b g s" data-o="').concat(i, '" data-a="no">Reject</button>'), "</div></div>");
-    }).join(""), "</div>\n   <details ").concat(open.length < 7 ? "open" : "", "><summary>Order book: ").concat(open.length, " orders, ").concat(kt(S.sum(open.map((o) => o.left))), "</summary>").concat(open.map((o) => '<div class="oo"><span>'.concat(E(S.PROD[o.k].n), ", ").concat(E(o.who.toLowerCase()), '</span><b class="num">').concat(T(o.left), '</b><span class="sm ').concat(o.due < s.day ? "dn" : "mut", '">').concat(o.due < s.day ? "Late by ".concat(s.day - o.due, " day").concat(s.day - o.due > 1 ? "s" : "") : o.due === s.day ? "Due today" : "Due day " + o.due, '</span><span class="sm mut num">').concat(kt(st(o.k)), " in stock</span></div>")).join(""), '</details></section>\n  <section><h2>Order load</h2><p class="mut sm" style="margin:6px 0 8px">Days of work each line still has for accepted orders.</p>').concat(L.map(([n, d]) => '<div class="bar"><span>'.concat(n, '</span><i><u class="').concat(d > 6 ? "h" : "", '" style="width:').concat(Math.min(100, d * 10), '%"></u></i><span class="num">').concat(d.toFixed(1), " days</span></div>")).join(""), '\n   <h2 style="margin-top:26px">Prices today</h2><p class="mut sm" style="margin:6px 0 8px">Rupees a tonne, and change since yesterday.</p><div class="px num">').concat(S.PK.map((k) => {
+    const s = fresh(), m = S.market(s.seed, s.level, s.day), y = S.market(s.seed, s.level, s.day - 1), sc = S.schedule(s);
+    const nw = g.off.filter((o) => o.st !== "no" && o.st !== "open"), A = {};
+    const card = (o, i) => {
+      const P = S.PROD[o.k], d = 100 * (o.price / m.p[o.k] - 1), base = o.st === "open" ? { ...s, orders: s.orders.filter((q) => q.id !== o.id) } : s, a = A[i] = S.assess(base, o, o.st === "open" ? null : sc), v = verdict2(o, a, s), done = o.st === "no", pp = o.price - a.cost.vari - a.cost.fixed - a.pen;
+      if (done) return '<article class="of off"><div class="t"><h3>'.concat(E(P.n), ", ").concat(T(o.q), '</h3><span class="mut">').concat(o.walk ? "Buyer went elsewhere" : "Rejected", "</span></div>").concat(o.walk ? "" : '<div class="a"><button class="b g s" data-o="'.concat(i, '" data-a="undo">Undo</button></div>'), "</article>");
+      return '<article class="of"><div class="t"><h3>'.concat(E(P.n), ", ").concat(T(o.q), "</h3>").concat(pill(v[0], v[1]), "</div><p>").concat(E(o.who), ". ").concat(v[2], '</p>\n   <dl class="facts num"><div><dt>Price a tonne</dt><dd>').concat(rs(o.price), '<small class="').concat(d >= 0.5 ? "up" : d <= -0.5 ? "dn" : "mut", '">').concat(Math.abs(d) < 0.5 ? "at market" : Math.abs(d).toFixed(1) + "% " + (d > 0 ? "above" : "below") + " market", "</small></dd></div><div><dt>Full cost a tonne</dt><dd>").concat(rs(a.cost.vari + a.cost.fixed + a.pen), '<small class="mut">').concat(rs(a.cost.vari), ' of it varies</small></dd></div><div><dt>Expected profit</dt><dd class="').concat(a.profit < 0 ? "dn" : "up", '">').concat(lk(a.profit), '<small class="mut">').concat(pc(100 * pp / o.price), " margin</small></dd></div><div><dt>Busiest line</dt><dd>").concat(a.tight ? S.LINES[a.tight] : "None", '<small class="mut">').concat(a.tight ? pc(a.tightF * 100) + " booked to due date" : "ships from stock", "</small></dd></div></dl>\n   ").concat(route2(o, a, s), '<p class="sm"><b>Material:</b> ').concat(mats(o.k, o.q, a.cost), '.</p>\n   <div class="a">').concat(o.st === "open" ? '<b class="up" style="align-self:center">Accepted</b><button class="b g s" data-o="'.concat(i, '" data-a="undo">Undo</button>') : '<button class="b s" data-o="'.concat(i, '" data-a="yes">Accept</button>').concat(o.st === "new" ? '<button class="b g s" data-o="'.concat(i, '" data-a="price">Ask 3% more</button><button class="b g s" data-o="').concat(i, '" data-a="time">Ask 3 more days</button>') : '<span class="'.concat(o.st === "better" ? "up" : "mut", '" style="align-self:center">').concat(o.st === "better" ? "They agreed" : "They won’t move", "</span>"), '<button class="b g s" data-o="').concat(i, '" data-a="no">Reject</button>'), '<button class="b g s" data-o="').concat(i, '" data-a="cost">Cost and margin</button></div></article>');
+    };
+    $("market").innerHTML = hint("m2", "<b>How an order uses the plant.</b> Each order passes through the lines listed on its card. The blue bars show the hours it would take on each line and on which days; grey is time that other orders already hold. If the last blue bar comes after the orange due-date line, the order will be late. Accept orders that fit and earn well for the hours they use.") + '<div class="news">'.concat(m.on.map((e) => '<p class="on"><b>'.concat(E(e.t), ".</b> ").concat(E(e.s), ". Ends after day ").concat(e.end, ".</p>")).join("")).concat(m.soon.map((e) => "<p><b>Heard today: ".concat(E(e.t.toLowerCase()), ".</b> ").concat(E(e.s), ", from day ").concat(e.day, ".</p>")).join(""), '</div>\n  <div class="two"><section><h2>').concat(nw.length ? nw.length + (nw.length > 1 ? " new orders" : " new order") : g.off.length ? "All orders answered" : "No new orders today", "</h2>").concat(g.off.length ? '<p class="key sm"><i class="k1"></i>this order<i class="k2"></i>other orders<i class="k3"></i>due date</p>' : '<p class="mut" style="margin-top:6px">Go on to planning. New orders usually come every day or two.</p>', "<div>").concat(g.off.map(card).join(""), '</div></section>\n  <section><h2>Capacity already booked</h2><div style="margin-top:10px">').concat(board2(s, sc), '</div><button class="b g s" id="tobook" style="margin-top:10px">Open the order book, ').concat(s.orders.length, " orders</button>\n   <details ").concat(innerWidth >= 900 ? "open" : "", '><summary>Prices today</summary><div class="px num">').concat(S.PK.map((k) => {
       const d = 100 * (m.p[k] / y.p[k] - 1);
       return "<span>".concat(S.PROD[k].n, "</span><span>").concat(rs(m.p[k]), '</span><span class="').concat(d > 0.05 ? "up" : d < -0.05 ? "dn" : "mut", '">').concat(d > 0 ? "+" : d < 0 ? "−" : "").concat(Math.abs(d).toFixed(1), "%</span>");
     }).join("")).concat([["Iron ore", "ore"], ["Coking coal", "coal"], ["Scrap", "scrap"]].map(([n, k]) => {
       const d = 100 * (m[k] / y[k] - 1);
       return '<span class="mut">'.concat(n, "</span><span>").concat(rs(m[k]), '</span><span class="mut">').concat(d > 0 ? "+" : d < 0 ? "−" : "").concat(Math.abs(d).toFixed(1), "%</span>");
-    }).join(""), "</div></section></div>");
-    $("fc").innerHTML = "<b>".concat(kt(S.sum(g.off.filter((o) => o.st === "open").map((o) => o.q))), '</b><span class="sm mut">accepted today</span>');
+    }).join(""), '</div><p class="sm mut" style="margin-top:8px">Rupees a tonne, and change since yesterday.</p></details></section></div>');
+    g.A = null;
+    market2.A = A;
+    $("tobook").onclick = () => {
+      g.view = "book";
+      draw2();
+      scrollTo(0, 0);
+    };
+    const ac = g.off.filter((o) => o.st === "open");
+    $("fc").innerHTML = "<b>".concat(kt(S.sum(ac.map((o) => o.q))), '</b><span class="sm mut">accepted today</span>');
     btn2("Plan the day", () => {
       g.step = "plan";
+      draw2();
+      scrollTo(0, 0);
+    });
+  }, stages2 = function(o, a) {
+    const L = a.at, q = o.left || 1, R = a.route, v = { ship: L.ship || 0, fin: (L.baf || 0) + (L.ccl || 0), roll: (L.pltcm || 0) + (L.ann || 0) + (L.cgl || 0), slab: L.hsm || 0 };
+    if (R.length === 3) v.roll = 0;
+    const k = S.sum(v);
+    v.none = Math.max(0, q - k);
+    return v;
+  }, book2 = function() {
+    show2("book");
+    const now = g.step === "review" || g.step === "end" ? g.s : fresh(), s = now, sc = S.schedule(s), m = S.market(s.seed, s.level, s.day), f = g.bf || "all";
+    const L = s.orders.map((o) => {
+      const a = { ...sc.o[o.id], load: sc.load, cap: sc.cap }, c = S.unitCost(o.k, m), late = Math.max(0, a.eta - Math.max(o.due, s.day - 1)), st = o.due < s.day ? "late" : a.eta > o.due ? "risk" : "ok";
+      return { o, a, c, st, late };
+    }).sort((x, y) => x.o.due - y.o.due), N = (k) => L.filter((x) => x.st === k).length, log = (g.log || []).slice().reverse();
+    const SL = { late: "Late now", risk: "At risk", ok: "On track" }, CL = { late: "bad", risk: "warn", ok: "good" }, val = S.sum(L.map((x) => x.o.left * x.o.price)), con = S.sum(L.map((x) => x.o.left * (x.o.price - x.c.vari)));
+    const row = ({ o, a, c, st }) => {
+      const v = stages2(o, a);
+      return '<details class="ord" data-id="'.concat(E(o.id), '" ').concat(g.open === o.id ? "open" : "", '><summary><span class="o1"><b>').concat(E(S.PROD[o.k].n), "</b><small>").concat(E(o.who), '</small></span><span class="o2 num"><b>').concat(T(o.left), "</b><small>").concat(o.left < o.q - 1 ? "left of " + T(o.q) : "to ship", '</small></span><span class="o3 num"><b class="').concat(o.due < s.day ? "dn" : "", '">Day ').concat(o.due, '</b><small>due</small></span><span class="o3 num"><b>Day ').concat(a.eta, "</b><small>expected</small></span>").concat(pill(CL[st], SL[st]), '<span class="prog" aria-hidden="true">').concat(STG.map(([k, , col]) => v[k] > 1 ? '<i style="width:'.concat(100 * v[k] / o.left, "%;background:").concat(col, '"></i>') : "").join(""), '</span></summary>\n   <div class="od"><p>').concat(STG.filter(([k]) => v[k] > 1).map(([k, n]) => "<b>".concat(n, ":</b> ").concat(T(v[k]))).join(". "), ".</p>").concat(route2(o, a, s), '<p class="num">Price ').concat(rs(o.price), " a tonne. Contribution on what is left: <b>").concat(lk(o.left * (o.price - c.vari)), '</b>.</p><button class="b g s" data-cost="').concat(E(o.id), '">Cost and margin</button></div></details>');
+    };
+    const list = f === "done" ? log.length ? log.map((x) => '<div class="oo"><span><b>'.concat(E(S.PROD[x.k].n), "</b>, ").concat(E(x.who.toLowerCase()), '</span><b class="').concat(x.lost ? "dn" : x.day > x.due ? "ho" : "up", '">').concat(x.lost ? "Cancelled" : x.day > x.due ? "Late " + days(x.day - x.due) : "On time", '</b><span class="sm mut num">').concat(T(x.q), " at ").concat(rs(x.price), '</span><span class="sm mut num">').concat(x.lost ? "" : "shipped ", "day ").concat(x.day, ", due ").concat(x.due, "</span></div>")).join("") : '<p class="mut" style="padding:14px 0">No orders finished yet.</p>' : L.filter((x) => f === "all" || (f === "bad" ? x.st !== "ok" : 1)).map(row).join("") || '<p class="mut" style="padding:14px 0">Nothing here. Every open order is on track.</p>';
+    $("book").innerHTML = '<h2 class="big">'.concat(L.length, " open orders, ").concat(kt(S.sum(L.map((x) => x.o.left))), '</h2>\n  <dl class="facts num" style="margin-top:12px"><div><dt>On track</dt><dd class="up">').concat(N("ok"), '</dd></div><div><dt>At risk</dt><dd class="').concat(N("risk") ? "ho" : "", '">').concat(N("risk"), '</dd></div><div><dt>Late now</dt><dd class="').concat(N("late") ? "dn" : "", '">').concat(N("late"), "</dd></div><div><dt>Still to bill</dt><dd>").concat(cr(val, 0), '<small class="mut">').concat(cr(con, 0), ' contribution</small></dd></div></dl>\n  <div class="two" style="margin-top:20px"><section><div class="seg" id="bf">').concat([["all", "All open"], ["bad", "At risk or late"], ["done", "Finished, " + log.length]].map(([k, n]) => '<button data-f="'.concat(k, '" aria-pressed="').concat(f === k, '">').concat(n, "</button>")).join(""), "</div>").concat(f !== "done" ? '<p class="key sm">'.concat(STG.map(([, n, c]) => '<i style="background:'.concat(c, '"></i>').concat(n)).join(""), "</p>") : "", '<div style="margin-top:6px">').concat(list, '</div></section>\n  <section><h2>Capacity already booked</h2><div style="margin-top:10px">').concat(board2(s, sc), '</div><p class="why">Expected dates come from booking every open order onto every line, earliest due date first, at normal daily output. A breakdown or a different plan will move them.</p></section></div>');
+    $("bf").onclick = (e) => {
+      const b = e.target.closest("[data-f]");
+      if (b) {
+        g.bf = b.dataset.f;
+        book2();
+      }
+    };
+    for (const d of $("book").querySelectorAll("details.ord")) d.ontoggle = () => {
+      if (d.open) g.open = d.dataset.id;
+      else if (g.open === d.dataset.id) g.open = null;
+    };
+    $("book").onclick = (e) => {
+      const b = e.target.closest("[data-cost]");
+      if (!b) return;
+      const o = s.orders.find((x) => x.id === b.dataset.cost);
+      costBox2(o, S.assess({ ...s, orders: s.orders.filter((x) => x !== o) }, o), s);
+    };
+    $("fc").innerHTML = "<b>".concat(L.length, ' open</b><span class="sm mut">').concat(((x) => x ? x + (x > 1 ? " need" : " needs") + " attention" : "all on track")(N("risk") + N("late")), "</span>");
+    const back = { market: "Back to orders", plan: "Back to the plan", review: "Back to the review", end: "Back to the result" }[g.step];
+    btn2(back, () => {
+      g.view = "";
       draw2();
       scrollTo(0, 0);
     });
@@ -804,7 +1043,7 @@ var _a, _b, _c, _d, _e, _f, _g;
     $("clock").hidden = true;
     $("alerts").hidden = false;
     $("chips").hidden = false;
-    $("planhint").innerHTML = hint("p", "Tap a unit on the map to set it. Orange numbers show what is holding the plant back. The bar at the bottom forecasts today’s profit.");
+    $("planhint").innerHTML = hint("p2", "<b>Match each unit to its orders.</b> Tap a unit to set it and to see which orders need it today. An orange number means your plan makes less than today’s orders need. “Use standard plan” gives you a safe starting point.");
     $("mapbox").innerHTML = MAP.svg();
     $("mapbox").onclick = (e) => {
       const u = e.target.closest("[data-u]");
@@ -836,7 +1075,7 @@ var _a, _b, _c, _d, _e, _f, _g;
     b.hidden = !u;
     $("plan").classList.toggle("open", !!u);
     if (!u) return;
-    b.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>'.concat(UL[u], '</h2><span style="flex:none"><button class="nx" id="nx">Next unit</button> <button class="nx" id="x">Close</button></span></div>').concat(PANEL[u](), '<div id="live"></div>').concat(why(WHY[u]));
+    b.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>'.concat(UL[u], '</h2><span style="flex:none"><button class="nx" id="nx">Next unit</button> <button class="nx" id="x">Close</button></span></div>').concat(PANEL[u](), '<div id="live"></div><div id="wait"></div>').concat(why(WHY[u]));
     b.scrollTop = 0;
     $("x").onclick = () => {
       g.sel = null;
@@ -847,13 +1086,35 @@ var _a, _b, _c, _d, _e, _f, _g;
       const k = Object.keys(UL);
       sel2(k[(k.indexOf(u) + 1) % k.length]);
     };
-  }, paint2 = function(r, s, f = 1) {
+  }, waiting2 = function(u, s, sc, r) {
+    if (u === "raw") {
+      let ore = 0, coal = 0;
+      const m = r.m;
+      for (const o of s.orders) {
+        const w = sc.o[o.id].work.sms || 0;
+        ore += w * 1.51;
+        coal += w * 0.65;
+      }
+      return '<h3 style="margin-top:18px">What open orders still need</h3>'.concat(kv([["Iron ore", kt(ore) + " of " + kt(s.ore) + " in the yard"], ["Coal", kt(coal) + " of " + kt(s.coal) + " in the yard"]]));
+    }
+    const L = u === "bf" ? "sms" : LU[u];
+    if (!L) return "";
+    const q = s.orders.map((o) => ({ o, a: sc.o[o.id] })).filter((x) => (x.a.slot[L] || []).length).map((x) => ({ ...x, t: S.sum(x.a.slot[L].map((y) => y[1])), d: x.a.slot[L][0][0] })).sort((a, b) => a.d - b.d || a.o.due - b.o.due), need = sc.load[L][0], got = GOT(r)[u === "bf" ? "sms" : u], full = S.sum(q.map((x) => x.t)) / S.LCAP[L];
+    return '<h3 style="margin-top:18px">Orders on this unit</h3><p style="margin-top:4px" class="num"><b class="'.concat(got < need * 0.9 ? "ho" : "up", '">Orders need ').concat(T(need), " today. Your plan makes ").concat(T(got), ".</b> Open orders fill this unit for ").concat(full.toFixed(1), " days.</p>").concat(q.slice(0, 6).map((x) => '<div class="oo"><span>'.concat(E(S.PROD[x.o.k].n), ", ").concat(E(x.o.who.toLowerCase()), '</span><b class="num">').concat(T(x.t), '</b><span class="sm mut">').concat(x.d === 0 ? "Needed here today" : "From day " + (s.day + x.d), '</span><span class="sm mut">due day ').concat(x.o.due, "</span></div>")).join("")).concat(q.length > 6 ? '<p class="sm mut" style="margin-top:6px">And '.concat(q.length - 6, " more in the order book.</p>") : "").concat(q.length ? "" : '<p class="mut sm">No open order needs this unit.</p>');
+  }, short2 = function(r, s, sc) {
+    const G = GOT(r), o = /* @__PURE__ */ new Set();
+    for (const u in LU) {
+      const need = sc.load[LU[u]][0];
+      if (need > 300 && G[u] < need * 0.9) o.add(u);
+    }
+    return o;
+  }, paint2 = function(r, s, f = 1, tightSet) {
     const v = { raw: kt(s.ore) + " ore", bf: T(r.out.bf * f), sms: T(r.out.sms * f), hsm: T(r.out.hsm * f), pltcm: T(r.out.pltcm * f), cal: T((r.out.cal + r.out.baf) * f), cgl: T(r.out.cgl * f), ccl: T(r.out.ccl * f), power: "₹" + r.px.toFixed(1) + " a unit", maint: g.plan.maint === "none" ? "None today" : S.UNITS[g.plan.maint], ship: T(r.shipT * f) }, tight = bott2(r);
     for (const k in v) {
       const e = $("mapbox").querySelector('[data-v="'.concat(k, '"]'));
       if (e) {
         e.textContent = v[k];
-        e.setAttribute("fill", k === tight ? "#C4430E" : "#4D5B66");
+        e.setAttribute("fill", (tightSet ? tightSet.has(k) : k === tight) ? "#C4430E" : "#4D5B66");
       }
     }
     for (const e of $("mapbox").querySelectorAll("[data-u]")) e.classList.toggle("sel", g.step === "plan" && e.dataset.u === g.sel);
@@ -865,8 +1126,9 @@ var _a, _b, _c, _d, _e, _f, _g;
     q.sort((a, b) => b[1] - a[1]);
     return q[0][1] > 0.6 ? q[0][0] : "";
   }, upd2 = function() {
-    const { r, s: after } = fore2(), s = fresh();
-    paint2(r, s);
+    const { r, s: after } = fore2(), s = fresh(), sc = S.schedule(s), sh0 = short2(r, s, sc);
+    paint2(r, s, 1, sh0);
+    if ($("wait") && g.sel) $("wait").innerHTML = waiting2(g.sel, s, sc, r);
     $("stk").innerHTML = MAP.stocks(s);
     if ($("live") && g.sel) $("live").innerHTML = live2(g.sel, s, r);
     if ($("cq")) $("cq").textContent = "The remaining ".concat(100 - g.plan.dq - g.plan.hs, "% is commercial grade.");
@@ -884,6 +1146,7 @@ var _a, _b, _c, _d, _e, _f, _g;
       return !q || !q.done;
     });
     if (sh.length) A.push(["ship", "".concat(sh.length, " order").concat(sh.length > 1 ? "s" : "", " due will miss today")]);
+    for (const u of sh0) if (A.length < 4 && u !== "ship") A.push([u, "".concat(UL[u], ": short of what orders need")]);
     if (r.pig > 200) A.push(["sms", "".concat(T(r.pig), " of hot metal wasted")]);
     if (after.slab && r.yard > 0) A.push(["hsm", "A stock yard is overflowing"]);
     $("alerts").innerHTML = A.slice(0, 4).map(([u, x]) => '<button data-u="'.concat(u, '">').concat(x, "</button>")).join("");
@@ -921,6 +1184,12 @@ var _a, _b, _c, _d, _e, _f, _g;
     const done = () => {
       cancelAnimationFrame(raf);
       const k = res.r;
+      g.log = g.log || [];
+      for (const q of k.ship) if (q.done) {
+        const o = s0.orders.find((x) => x.id === q.id);
+        g.log.push({ k: o.k, who: o.who, q: o.q, price: o.price, due: o.due, day: k.day });
+      }
+      for (const o of k.lost) g.log.push({ k: o.k, who: o.who, q: o.q, price: o.price, due: o.due, day: k.day, lost: 1 });
       g.lastState = s0;
       g.s = res.s;
       g.last = p;
@@ -1065,7 +1334,7 @@ var _a, _b, _c, _d, _e, _f, _g;
       scrollTo(0, 0);
     });
   };
-  var home = home2, newDay = newDay2, show = show2, draw = draw2, loadDays = loadDays2, market = market2, btn = btn2, live = live2, fore = fore2, plan = plan2, sel = sel2, sheet = sheet2, paint = paint2, bott = bott2, upd = upd2, runDay = runDay2, reason = reason2, bars = bars2, review = review2, finish = finish2;
+  var home = home2, newDay = newDay2, show = show2, draw = draw2, route = route2, verdict = verdict2, costBox = costBox2, board = board2, market = market2, stages = stages2, book = book2, btn = btn2, live = live2, fore = fore2, plan = plan2, sel = sel2, sheet = sheet2, waiting = waiting2, short = short2, paint = paint2, bott = bott2, upd = upd2, runDay = runDay2, reason = reason2, bars = bars2, review = review2, finish = finish2;
   {
     const f = document.createElement("div");
     f.style.cssText = "display:flex;flex-direction:column;row-gap:1px;position:absolute";
@@ -1096,7 +1365,7 @@ var _a, _b, _c, _d, _e, _f, _g;
   (_c = (_b = (_a = window.claude) == null ? void 0 : _a.hot) == null ? void 0 : _b.snapshot) == null ? void 0 : _c.call(_b, () => ({ g }));
   $("go").onclick = () => {
     const seed = $("seed").value.replace(/\D/g, "") || "101", s = S.start(seed, pick.lv);
-    g = { s, days: pick.len, step: "market", off: [], plan: S.auto(s), par: S.par(seed, pick.lv, pick.len).h, hist: [], seen: {}, last: null, sel: null };
+    g = { s, view: "", log: [], days: pick.len, step: "market", off: [], plan: S.auto(s), par: S.par(seed, pick.lv, pick.len).h, hist: [], seen: {}, last: null, sel: null };
     newDay2();
     draw2();
   };
@@ -1112,11 +1381,15 @@ var _a, _b, _c, _d, _e, _f, _g;
   const STEPS = ["market", "plan", "run", "review"];
   $("steps").onclick = (e) => {
     const b = e.target.closest("button");
-    if (b && !b.disabled && b.dataset.s !== g.step) {
-      g.step = b.dataset.s;
-      draw2();
-      scrollTo(0, 0);
+    if (!b || b.disabled) return;
+    const k = b.dataset.s;
+    if (k === "book") g.view = "book";
+    else {
+      g.view = "";
+      if (["market", "plan"].includes(k)) g.step = k;
     }
+    draw2();
+    scrollTo(0, 0);
   };
   const hint = (k, s) => g.seen[k] ? "" : '<div class="hint"><p>'.concat(s, '</p><button data-h="').concat(k, '">Got it</button></div>');
   document.addEventListener("click", (e) => {
@@ -1127,10 +1400,24 @@ var _a, _b, _c, _d, _e, _f, _g;
       b.parentNode.remove();
     }
   });
+  const lk = (x) => x >= 1e7 ? cr(x) : x <= -1e7 ? cr(x) : (x < 0 ? "−" : "") + "₹" + Math.abs(x / 1e5).toFixed(0) + " lakh", hrs = (x) => x < 1 ? Math.max(1, Math.round(x * 60)) + " min" : x < 10 ? x.toFixed(1) + " h" : Math.round(x) + " h", days = (n) => n + (n === 1 ? " day" : " days"), pill = (c, t2) => '<span class="pill '.concat(c, '">').concat(t2, "</span>");
+  const LU = { sms: "sms", hsm: "hsm", pltcm: "pltcm", cal: "ann", cgl: "cgl", ccl: "ccl", ship: "ship" };
+  const mats = (k, q, c) => {
+    const m = c.mat;
+    return [["iron ore", m.ore * q], ["coal", m.coal * q], ["scrap", m.scrap * q], ["zinc", m.zinc * q], ["paint", m.paint * q]].filter((x) => x[1] > 1).map(([n, v]) => T(v) + " " + n).join(", ");
+  };
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && $("dlg").querySelector("[data-close]") && !$("dlg").hidden) {
+      $("dlg").hidden = true;
+      $("dlg").onclick = null;
+    }
+  });
+  const STG = [["ship", "Ready to ship", "#0F7F57"], ["fin", "In finishing", "#2251FF"], ["roll", "Rolled", "#7DA7E8"], ["slab", "Slab", "#E4581B"], ["none", "Not started", "#D5DFE6"]];
   $("market").onclick = (e) => {
     const b = e.target.closest("[data-a]");
     if (!b) return;
     const i = +b.dataset.o, o = g.off[i], a = b.dataset.a;
+    if (a === "cost") return costBox2(o, market2.A[i], fresh());
     if (a === "yes") {
       o.was = o.st;
       o.st = "open";
@@ -1211,6 +1498,7 @@ var _a, _b, _c, _d, _e, _f, _g;
   });
   $("sheet").addEventListener("change", save);
   const LIM = ["hsm", "pltcm", "cal", "cgl", "ccl"];
+  const GOT = (r) => ({ sms: r.out.sms, hsm: r.out.hsm, pltcm: r.out.pltcm, cal: r.out.cal + r.in.baf, cgl: r.out.cgl, ccl: r.out.ccl, ship: r.shipT });
   const FN = { bf: ["Furnace output", (x) => x + "%"], pci: ["Coal injection", (x) => x + " kg/t"], scrap: ["Scrap share", (x) => x + "%"], ore: ["Ore quality", (x) => ({ lean: "low", std: "standard", rich: "high" })[x]], dq: ["Drawing grade cast", (x) => x + "%"], hs: ["High strength cast", (x) => x + "%"], hsm: ["Hot mill speed", (x) => x + "%"], hmode: ["Rolling order", (x) => x === "orders" ? "by due date" : "long campaigns"], pltcm: ["PLTCM speed", (x) => x + "%"], cal: ["Continuous annealing", (x) => x === "mix" ? "all grades" : S.GN[x].toLowerCase()], baf: ["Batch charge", (x) => x + "%"], cgl: ["Galvanising line", (x) => ({ gi: "galvanised", ga: "galvannealed", both: "both" })[x]], ccl: ["Colour coating speed", (x) => x + "%"], captive: ["Own power", (x) => x + "%"], night: ["Heavy loads", (x) => x ? "at night" : "all day"], maint: ["Maintenance", (x) => x === "none" ? "none" : S.UNITS[x].toLowerCase()], ship: ["Ship first", (x) => x === "due" ? "earliest due" : "highest price"], road: ["Trucks", (x) => x ? "yes" : "no"], spot: ["Spare stock", (x) => x ? "sell on spot" : "keep"] };
   const WY = { "at full capacity": "ran at full capacity", "your target": "held at the level you set", "all hot metal used": "used all the hot metal", "enough for orders": "had enough for the orders" };
   const boot = (d) => {
